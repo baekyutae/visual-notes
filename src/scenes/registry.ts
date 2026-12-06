@@ -5,16 +5,34 @@ import { tcpAbnormal } from "./net/tcp-abnormal";
 import { connectionIllusion } from "./net/connection-illusion";
 import { tcpFailure } from "./net/tcp-failure";
 import { tcpIo } from "./net/tcp-io";
-import { lessonScenes } from "./net/lessons";
+import { routerDns } from "./net/router-dns";
+import { ipv4 } from "./net/ipv4";
+import { packet } from "./net/packet";
+import { ipDeep } from "./net/ip-deep";
+import { routerDhcp } from "./net/router-dhcp";
+import { arp } from "./net/arp";
+import { basics } from "./net/basics";
+import { internetSwitch } from "./net/internet-switch";
+import { l2 } from "./net/l2";
+import { lanWan } from "./net/lan-wan";
 
 const registry: Record<string, LessonScenes> = {
-  ...Object.fromEntries(Object.entries(lessonScenes).map(([slug, s]) => [`net/${slug}`, s])),
   "net/tcp-state": tcpState,
   "net/tcp-udp": tcpUdp,
   "net/tcp-abnormal": tcpAbnormal,
   "net/connection-illusion": connectionIllusion,
   "net/tcp-failure": tcpFailure,
   "net/tcp-io": tcpIo,
+  "net/router-dns": routerDns,
+  "net/ipv4": ipv4,
+  "net/packet": packet,
+  "net/ip-deep": ipDeep,
+  "net/router-dhcp": routerDhcp,
+  "net/arp": arp,
+  "net/basics": basics,
+  "net/internet-switch": internetSwitch,
+  "net/l2": l2,
+  "net/lan-wan": lanWan,
 };
 
 export function scenesFor(track: string, slug: string): LessonScenes | undefined {
