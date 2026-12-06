@@ -19,6 +19,10 @@ const NOTES_DIR = path.resolve(
 const TRACK_DIR = path.join(ROOT, "content", "net");
 const OUT_DIR = path.join(TRACK_DIR, "lessons");
 const SRC_DIR = path.join(ROOT, "sources", "net");
+// 직접 만든 보충 그림만 공개한다. 강의 화면 캡처와 판서(강사 자료)는 싣지 않는다.
+const OWN_FIGURE_DIR = "보충 그림";
+const FIG_OUT = path.join(ROOT, "public", "figures", "net");
+const FIG_URL = "/figures/net";
 
 const track = YAML.parse(fs.readFileSync(path.join(TRACK_DIR, "lessons.yaml"), "utf8"));
 // 노트 템플릿의 규칙은 src/styles/note.css로 옮겨 두었으므로(필요 없는 틀 규칙은 버림),
@@ -32,6 +36,7 @@ const baseSelectors = new Set([
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.mkdirSync(SRC_DIR, { recursive: true });
+fs.mkdirSync(FIG_OUT, { recursive: true });
 
 const noteFiles = fs.readdirSync(NOTES_DIR).filter((f) => /^\d+강 .*\.html$/.test(f));
 const fileByLecture = new Map(noteFiles.map((f) => [Number(f.match(/^(\d+)강/)[1]), f]));
@@ -225,11 +230,23 @@ function sectionKey(id, num, prefix) {
 }
 
 function sanitize($, $s, { keyOf, route, prefix }) {
-  // 강의 캡처·판서 이미지가 든 그림은 공개하지 않는다.
-  $s.find("figure").each((_, f) => {
-    if ($(f).find("img").length) $(f).remove();
+  // 직접 만든 보충 그림은 public/figures로 복사해 남기고,
+  // 강의 화면 캡처·판서 이미지가 든 그림은 공개하지 않는다.
+  $s.find("img").each((_, img) => {
+    const src = decodeURIComponent($(img).attr("src") ?? "");
+    if (!src.includes(`/${OWN_FIGURE_DIR}/`)) return;
+    const name = path.basename(src);
+    fs.copyFileSync(path.join(NOTES_DIR, src), path.join(FIG_OUT, name));
+    const url = `${FIG_URL}/${name}`;
+    $(img).attr("src", url).attr("loading", "lazy").attr("data-own", "1");
+    const a = $(img).parent("a");
+    if (a.length) a.attr("href", url).attr("target", "_blank").attr("rel", "noopener");
   });
-  $s.find("img").remove();
+  $s.find("figure").each((_, f) => {
+    if ($(f).find("img").length && !$(f).find("img[data-own]").length) $(f).remove();
+  });
+  $s.find("img:not([data-own])").remove();
+  $s.find("img[data-own]").removeAttr("data-own");
   // 판서 파일 칩
   $s.find(".chip.f").remove();
   $s.find(".side").each((_, side) => {
@@ -249,6 +266,7 @@ function sanitize($, $s, { keyOf, route, prefix }) {
       $a.attr("href", route(key === "overview" ? "" : key));
       return;
     }
+    if (href.startsWith(`${FIG_URL}/`)) return;
     if (!/^https?:/.test(href)) {
       $a.replaceWith($a.html());
       return;

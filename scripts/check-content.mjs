@@ -81,7 +81,11 @@ for (const { file, lesson } of lessons) {
       if (!routes.has(m[1])) fail(where, `깨진 내부 링크 ${m[1]}`);
     }
     // 6. 공개 금지 자료
-    if (/<img\b/i.test(html)) fail(where, "이미지(<img>)가 있다. 강의 화면·판서 캡처는 싣지 않는다");
+    for (const m of html.matchAll(/<img\b[^>]*src="([^"]*)"/gi)) {
+      // 직접 만든 보충 그림(public/figures)만 허용한다. 강의 화면·판서 캡처는 싣지 않는다.
+      if (!m[1].startsWith("/figures/")) fail(where, `허용되지 않은 이미지 ${m[1]}`);
+      else if (!fs.existsSync(path.join(ROOT, "public", m[1]))) fail(where, `이미지 파일이 없다 ${m[1]}`);
+    }
     if (/작업자료|\.stt-work|Signature=|Key-Pair-Id/.test(html)) fail(where, "작업 파일 경로나 서명 주소가 남아 있다");
     if (/id="stt"|대본 오인식 표|<h2>대본 오인식/.test(html)) fail(where, "대본 오인식 표가 남아 있다");
     // 용어 표기 (경고만)

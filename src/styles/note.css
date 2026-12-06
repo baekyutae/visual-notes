@@ -43,6 +43,8 @@
 
 /* 그림 */
 .note figure { margin: 1.5rem 0 1.8rem; }
+.note figure a { display: block; }
+.note figure img { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1.5px solid var(--outline); background: #fff; }
 .note figcaption { font-size: .8rem; color: var(--muted); margin-top: .5rem; line-height: 1.5; }
 .note figcaption b { color: var(--text); font-weight: 600; }
 .note figcaption a { display: inline; }
