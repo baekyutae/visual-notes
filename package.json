@@ -1,0 +1,45 @@
+{
+  "name": "visual-notes",
+  "version": "1.0.0",
+  "description": "학습한 개념을 텍스트, 시각화 및 인터랙티브 요소를 활용해 정리하는 페이지",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check:content && tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "ingest:net": "node scripts/ingest-notes.mjs",
+    "check:content": "node scripts/check-content.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baekyutae/visual-notes.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/baekyutae/visual-notes/issues"
+  },
+  "homepage": "https://github.com/baekyutae/visual-notes#readme",
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "fuse.js": "^7.5.0",
+    "motion": "^15.0.1",
+    "pretendard": "^1.3.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "cheerio": "^1.2.0",
+    "postcss": "^8.5.34",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "yaml": "^2.9.1"
+  },
+  "private": true
+}

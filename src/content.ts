@@ -1,0 +1,45 @@
+import type { Lesson, SearchEntry, Track } from "./types";
+import netTrack from "../content/net/track.json";
+
+export const tracks: Track[] = [netTrack as Track];
+
+const lessonLoaders = import.meta.glob<{ default: Lesson }>("../content/*/lessons/*.json");
+
+export function findTrack(id: string) {
+  return tracks.find((t) => t.track === id);
+}
+
+export function findLesson(track: string, slug: string) {
+  const t = findTrack(track);
+  const i = t?.lessons.findIndex((l) => l.slug === slug) ?? -1;
+  if (!t || i < 0) return undefined;
+  return { track: t, index: i, lesson: t.lessons[i], prev: t.lessons[i - 1], next: t.lessons[i + 1] };
+}
+
+const cache = new Map<string, Lesson>();
+export async function loadLesson(track: string, slug: string): Promise<Lesson> {
+  const id = `${track}/${slug}`;
+  const hit = cache.get(id);
+  if (hit) return hit;
+  const loader = lessonLoaders[`../content/${track}/lessons/${slug}.json`];
+  if (!loader) throw new Error(`레슨을 찾지 못했다: ${id}`);
+  const mod = await loader();
+  cache.set(id, mod.default);
+  return mod.default;
+}
+
+const searchLoaders = import.meta.glob<{ default: SearchEntry[] }>("../content/*/search.json");
+export async function loadSearch(): Promise<(SearchEntry & { track: string })[]> {
+  const out: (SearchEntry & { track: string })[] = [];
+  for (const [path, load] of Object.entries(searchLoaders)) {
+    const track = path.split("/")[2];
+    const mod = await load();
+    for (const e of mod.default) out.push({ ...e, track });
+  }
+  return out;
+}
+
+export function readingMinutes(chars: number) {
+  // 한글 기술 문서는 분당 약 500자로 잡는다(추정치).
+  return Math.max(1, Math.round(chars / 500));
+}

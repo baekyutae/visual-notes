@@ -1,0 +1,46 @@
+# 용어 사전. 두 가지를 정한다.
+#   concepts: 문서마다 다루는 개념 ID. 같은 개념 ID를 가진 문서는 하나만 둔다(새 자료는 "보강"으로 붙인다).
+#   terms:    표기 통일. avoid에 적힌 표기가 본문에 나오면 검사가 경고한다.
+concepts:
+  net.basics: 컴퓨터 구조, OSI 7 Layer, 소켓의 본질
+  net.internet-switch: 인터넷 = Host + Switch, 스위칭
+  net.l2: NIC, MAC 주소, Frame, L2 스위치
+  net.lan-wan: LAN과 WAN의 경계, Broadcast
+  net.router-dns: Internet = Router + DNS
+  net.ipv4: IPv4 주소, 서브넷 마스크, CIDR, NAT
+  net.packet: 패킷, 캡슐화, 계층별 데이터 단위, MTU
+  net.ip-deep: IP 헤더, Loopback, East-West 트래픽
+  net.router-dhcp: 라우팅, 단편화, DHCP
+  net.arp: ARP, ARP 스푸핑, MITM
+  net.tcp-udp: TCP와 UDP, 포트, bind
+  net.tcp-state: TCP 연결 상태, TIME_WAIT
+  net.tcp-abnormal: 3-way handshaking, RST, 순서번호
+  net.connection-illusion: 연결 판단과 현실의 차이, heartbeat
+  net.tcp-failure: 유실·재전송, SACK, Zero window
+  net.tcp-io: TCP 송수신 버퍼, send/recv
+
+terms:
+  - term: 소켓
+    avoid: [쏘켓]
+  - term: TIME_WAIT
+    avoid: [TIME-WAIT, TIMEWAIT]
+  - term: CLOSE_WAIT
+    avoid: [CLOSE-WAIT]
+  - term: ESTABLISHED
+    avoid: [ESTABLISH 상태]
+  - term: 3-way handshaking
+    avoid: [3웨이 핸드셰이크, 쓰리웨이]
+  - term: accept 큐
+    avoid: [accept queue, 억셉트 큐]
+  - term: 서브넷 마스크
+    avoid: [서브넷마스크]
+  - term: 게이트웨이
+    avoid: [게이트 웨이]
+  - term: 브로드캐스트
+    avoid: [브로드 캐스트]
+  - term: 라우팅 테이블
+    avoid: [라우팅테이블]
+  - term: 순서번호
+    avoid: [시퀀스넘버]
+  - term: 프로토콜 스택
+    avoid: [프로토콜스택]

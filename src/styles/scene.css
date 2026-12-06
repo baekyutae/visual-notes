@@ -1,0 +1,124 @@
+/* ---------- 장면 패널 ---------- */
+.vn-scene {
+  position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px);
+  padding: 1rem 0 1rem; display: flex; min-width: 0;
+}
+.vn-scene-card {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1.5px solid var(--outline); border-radius: 14px; box-shadow: var(--hard-shadow);
+}
+.vn-scene:fullscreen { padding: 1rem; background: var(--paper); height: 100vh; }
+.vn-scene-head { display: flex; align-items: center; gap: .6rem; padding: .6rem .85rem; border-bottom: 1.5px solid var(--outline); min-height: 44px; }
+.vn-scene-title { font-size: .88rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vn-scene-title b { font-family: var(--font-mono); margin-right: .25rem; }
+.vn-stage {
+  position: relative; flex: 1 1 auto; min-height: 220px;
+  background:
+    radial-gradient(circle at 50% 40%, transparent 55%, color-mix(in srgb, var(--paper-2) 70%, transparent)),
+    var(--paper);
+}
+.vn-stage-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vn-stage-empty { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: .9rem; }
+.vn-caption { margin: 0; padding: .65rem .9rem; font-size: .86rem; line-height: 1.6; border-top: 1.5px solid var(--outline); background: var(--surface); }
+.vn-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .45rem; padding: 0 .9rem .7rem; }
+.vn-tile { border: 1.5px solid var(--outline); border-radius: 8px; padding: .3rem .55rem; background: var(--paper); min-width: 0; }
+.vn-tile span { display: block; font-family: var(--font-mono); font-size: .62rem; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.vn-tile b { display: block; font-size: .82rem; line-height: 1.35; }
+.vn-tile.t-l2 { background: var(--l2-soft); } .vn-tile.t-l3 { background: var(--l3-soft); } .vn-tile.t-l4 { background: var(--l4-soft); }
+.vn-tile.t-l7 { background: var(--l7-soft); } .vn-tile.t-bad { background: var(--bad-soft); } .vn-tile.t-warn { background: var(--warn-soft); }
+.vn-tile.t-neutral { background: var(--neutral-soft); }
+.vn-controls { display: grid; gap: .55rem; padding: .7rem .9rem; border-top: 1.5px dashed var(--line); }
+.vn-control { display: grid; gap: .3rem; }
+.vn-control .lbl { font-family: var(--font-mono); font-size: .7rem; font-weight: 700; color: var(--muted); }
+.vn-control .lbl b { color: var(--ink); }
+.vn-control input[type="range"] { width: 100%; accent-color: var(--l2); }
+.vn-seg { display: flex; flex-wrap: wrap; gap: .35rem; }
+.vn-seg button {
+  font-size: .8rem; padding: .28rem .6rem; border-radius: 7px; cursor: pointer;
+  border: 1.5px solid var(--outline); background: var(--surface); box-shadow: 2px 2px 0 var(--shadow-ink);
+}
+.vn-seg button[aria-checked="true"] { background: var(--l2-soft); font-weight: 700; transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow-ink); }
+.vn-stepbar { display: flex; align-items: center; gap: .45rem; padding: .55rem .7rem; border-top: 1.5px solid var(--outline); background: var(--paper-2); }
+.vn-stepbar .vn-icon-btn { width: 30px; height: 30px; }
+.vn-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; min-width: 0; }
+.vn-steps button {
+  display: block; width: 14px; height: 14px; padding: 0; cursor: pointer; border-radius: 3px;
+  border: 1.5px solid var(--outline); background: var(--surface); transform: rotate(45deg) scale(.8);
+}
+.vn-steps button.past { background: var(--l4-soft); }
+.vn-steps button.on { background: var(--l2); transform: rotate(45deg) scale(1); }
+.vn-step-count { font-family: var(--font-mono); font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.vn-gap { flex: 1; }
+
+/* ---------- SVG 요소 ---------- */
+.vn-grid path { stroke: var(--grid); stroke-width: 1; fill: none; }
+
+.vn-block polygon, .vn-slot polygon { stroke: var(--edge); stroke-width: 1.6; stroke-linejoin: round; transition: fill .35s; }
+.vn-block .shadow { fill: var(--shadow-ink); stroke: none; opacity: .12; }
+.vn-block.dim { opacity: .55; }
+.vn-block .alert-ring { fill: none; stroke: var(--bad); stroke-width: 3; animation: vn-pulse 1.2s ease-in-out infinite; }
+@keyframes vn-pulse { 50% { opacity: .2; } }
+.vn-block .icon path, .vn-block .icon ellipse { fill: none; stroke: var(--edge); stroke-width: 1.4; stroke-linecap: round; }
+.vn-block .icon rect { fill: var(--edge); }
+.vn-block .icon .led { fill: var(--l4); stroke: var(--edge); stroke-width: .8; }
+.vn-block .icon .screen { fill: color-mix(in srgb, var(--l3-soft) 70%, var(--surface)); stroke: var(--edge); stroke-width: 1.2; }
+.vn-block .icon circle { fill: none; stroke: var(--edge); stroke-width: 1.4; }
+.vn-block .icon .hole { fill: var(--edge); stroke: none; opacity: .8; }
+
+/* 톤별 면 색: 윗면이 가장 밝고, 왼쪽 면이 가장 어둡다 */
+.t-l2 { --s: var(--l2-soft); } .t-l3 { --s: var(--l3-soft); } .t-l4 { --s: var(--l4-soft); } .t-l7 { --s: var(--l7-soft); }
+.t-req { --s: var(--l2-soft); } .t-res { --s: var(--l4-soft); } .t-bad { --s: var(--bad-soft); } .t-warn { --s: var(--warn-soft); }
+.t-neutral { --s: var(--neutral-soft); } .t-paper { --s: var(--surface); }
+.vn-block .f-top, .vn-slot .f-top { fill: var(--s); }
+.vn-block .f-right, .vn-slot .f-right { fill: color-mix(in srgb, var(--s) 86%, var(--ink) 14%); }
+.vn-block .f-left, .vn-slot .f-left { fill: color-mix(in srgb, var(--s) 72%, var(--ink) 28%); }
+.vn-slot polygon { stroke-width: 1.2; }
+.vn-slot .slot-text { font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; fill: var(--ink); pointer-events: none; }
+.vn-shelf .shelf-label { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; fill: var(--muted); }
+
+.vn-plate polygon { fill: color-mix(in srgb, var(--s) 55%, transparent); stroke: var(--edge); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.vn-plate .plate-label { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; fill: var(--muted); }
+
+.vn-link .line { fill: none; stroke: var(--ink-2); stroke-width: 2.2; stroke-linecap: round; }
+.vn-link.s-dashed .line { stroke-dasharray: 6 5; stroke-width: 1.8; opacity: .8; }
+.vn-link.s-bad .line { stroke: var(--bad); stroke-dasharray: 3 5; }
+.vn-link.s-virtual .line { stroke: var(--l4); stroke-width: 2.4; stroke-dasharray: 10 7; animation: vn-dash 1.2s linear infinite; }
+.vn-link.s-virtual .glow { fill: none; stroke: var(--l4-soft); stroke-width: 12; stroke-linecap: round; opacity: .9; }
+@keyframes vn-dash { to { stroke-dashoffset: -17; } }
+
+.vn-tag rect { fill: var(--s); stroke: var(--edge); stroke-width: 1.4; }
+.vn-tag text { font-family: var(--font-mono); font-weight: 700; fill: var(--ink); }
+.vn-tag .sub { font-size: 9.5px; font-weight: 600; fill: var(--ink-2); }
+.vn-tag.plain rect { fill: var(--surface); }
+
+.vn-flow .trail { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 4; opacity: .35; }
+.vn-flow .pkt { stroke: var(--edge); stroke-width: 1.4; }
+.vn-flow .pkt-flap { fill: none; stroke: var(--edge); stroke-width: 1; }
+.vn-flow.t-req .pkt { fill: var(--req); } .vn-flow.t-res .pkt { fill: var(--res); }
+.vn-flow.t-bad .pkt { fill: var(--bad); } .vn-flow.t-warn .pkt { fill: var(--warn); }
+.vn-flow.t-l2 .pkt { fill: var(--l2); } .vn-flow.t-l3 .pkt { fill: var(--l3); } .vn-flow.t-l4 .pkt { fill: var(--l4); } .vn-flow.t-l7 .pkt { fill: var(--l7); }
+.vn-flow.t-neutral .pkt, .vn-flow.t-paper .pkt { fill: var(--surface); }
+.vn-flow .pkt-label-bg { fill: var(--surface); stroke: var(--edge); stroke-width: 1; }
+.vn-flow .pkt-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; fill: var(--ink); }
+.vn-flow .fail circle { fill: var(--bad); stroke: var(--edge); stroke-width: 1.4; }
+.vn-flow .fail path { stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vn-link.s-virtual .line, .vn-block .alert-ring { animation: none; }
+}
+
+/* ---------- 작은 화면: 장면을 위에 고정 ---------- */
+@media (max-width: 960px) {
+  .vn-scene { top: 56px; z-index: 20; height: 46vh; padding: .5rem .6rem; background: var(--paper); border-bottom: 1.5px solid var(--outline); }
+  .vn-scene-card { border-radius: 10px; box-shadow: none; }
+  .vn-scene-head { padding: .35rem .6rem; min-height: 34px; }
+  .vn-stage { min-height: 120px; }
+  .vn-caption { font-size: .78rem; padding: .4rem .6rem; max-height: 4.2em; overflow-y: auto; }
+  .vn-tiles { display: none; }
+  .vn-controls { padding: .4rem .6rem; gap: .35rem; }
+  .vn-control .lbl { font-size: .64rem; }
+  .vn-seg button { font-size: .72rem; padding: .18rem .45rem; }
+  .vn-stepbar { padding: .3rem .5rem; }
+  .vn-steps { display: none; }
+  .vn-fs { display: none; }
+}

@@ -1,0 +1,116 @@
+/* 디자인 토큰. 색의 의미는 CONTENT_GUIDE.md의 "색" 절과 같다. */
+:root {
+  /* 바탕 */
+  --paper: #f3ece0;
+  --paper-2: #ebe2d3;
+  --grid: rgba(60, 45, 25, 0.075);
+  --surface: #fffaf2;
+  --ink: #1d1a16;
+  --ink-2: #4f4a42;
+  --muted: #7a7266;
+  --line: #d9cfbf;
+  --outline: #1d1a16;   /* 카드·버튼 테두리 */
+  --edge: #1d1a16;      /* 장면 블록 외곽선 */
+  --shadow-ink: #1d1a16;
+
+  /* 계층 색 (L2 주황, L3 파랑, L4 초록, L7 보라) */
+  --l2: #e48a3c;
+  --l3: #3d82d6;
+  --l4: #3c9c62;
+  --l7: #8b67cf;
+  --l2-soft: #fbd9b5;
+  --l3-soft: #c8dcf6;
+  --l4-soft: #c9ead3;
+  --l7-soft: #e0d4f6;
+
+  /* 흐름 */
+  --req: #e48a3c;   /* 보내는 요청 */
+  --res: #3c9c62;   /* 응답 */
+  --bad: #d64541;   /* 오류·공격 */
+  --bad-soft: #f7cfcb;
+  --warn: #c98a12;
+  --warn-soft: #f8e5b5;
+  --neutral-soft: #e9e2d6;
+
+  /* 노트 본문 (원래 노트 템플릿의 변수 이름을 그대로 쓴다) */
+  --bg: var(--paper);
+  --text: var(--ink);
+  --accent: #2c6bb8;
+  --accent-soft: #dde8f5;
+  --code-bg: #ece3d4;
+  --note: #2c6bb8;  --note-bg: #e3ecf6;
+  --check: #b45309; --check-bg: #f8ead6;
+  --story: #6b5b95; --story-bg: #ece7f3;
+  --key: #1a7f4b;   --key-bg: #e1f1e7;
+  --bad-bg: #fbeceb;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.03);
+
+  --font-body: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --radius: 10px;
+  --hard-shadow: 3px 3px 0 var(--shadow-ink);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1a1815;
+    --paper-2: #221f1b;
+    --grid: rgba(255, 240, 215, 0.05);
+    --surface: #24211d;
+    --ink: #efe8dc;
+    --ink-2: #cbc2b4;
+    --muted: #9b9284;
+    --line: #3a352e;
+    --outline: #6b6255;
+    --edge: #0e0c0a;
+    --shadow-ink: #000;
+    --l2-soft: #8a5a2e;
+    --l3-soft: #35588a;
+    --l4-soft: #2e6b49;
+    --l7-soft: #5a4688;
+    --bad-soft: #8a3532;
+    --warn-soft: #7a6020;
+    --neutral-soft: #4a443b;
+    --accent: #7fb0ec;
+    --accent-soft: #1f2b3a;
+    --code-bg: #2d2924;
+    --note: #7fb0ec;  --note-bg: #1c2633;
+    --check: #f0a95b; --check-bg: #2c2418;
+    --story: #b8a5e3; --story-bg: #251f31;
+    --key: #6fcf97;   --key-bg: #17291f;
+    --bad: #ef7b6f;   --bad-bg: #2e1c1a;
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1a1815;
+  --paper-2: #221f1b;
+  --grid: rgba(255, 240, 215, 0.05);
+  --surface: #24211d;
+  --ink: #efe8dc;
+  --ink-2: #cbc2b4;
+  --muted: #9b9284;
+  --line: #3a352e;
+  --outline: #6b6255;
+  --edge: #0e0c0a;
+  --shadow-ink: #000;
+  --l2-soft: #8a5a2e;
+  --l3-soft: #35588a;
+  --l4-soft: #2e6b49;
+  --l7-soft: #5a4688;
+  --bad-soft: #8a3532;
+  --warn-soft: #7a6020;
+  --neutral-soft: #4a443b;
+  --accent: #7fb0ec;
+  --accent-soft: #1f2b3a;
+  --code-bg: #2d2924;
+  --note: #7fb0ec;  --note-bg: #1c2633;
+  --check: #f0a95b; --check-bg: #2c2418;
+  --story: #b8a5e3; --story-bg: #251f31;
+  --key: #6fcf97;   --key-bg: #17291f;
+  --bad: #ef7b6f;   --bad-bg: #2e1c1a;
+  --shadow: none;
+  color-scheme: dark;
+}

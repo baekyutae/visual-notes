@@ -1,0 +1,297 @@
+{
+ "slug": "l2",
+ "track": "net",
+ "chapter": "l2",
+ "title": "L2에서 출발하기",
+ "layer": "l2",
+ "lectures": [
+  4
+ ],
+ "conceptIds": [
+  "net.l2"
+ ],
+ "source": {
+  "kind": "lecture-note",
+  "course": "null null network",
+  "files": [
+   "4강 L2 수준에서 출발.html"
+  ]
+ },
+ "public": true,
+ "createdAt": "2026-12-06",
+ "kicker": "네트워크 핵심: 이론부터 실무까지 (with AWS) · 4강",
+ "noteTitle": "L2 수준에서 출발",
+ "lede": "3장의 앞부분이다. NIC·LAN 카드·MAC 주소·Frame이라는 L2 용어를 정리하고, L2 스위치가 목적지 MAC 주소를 근거로 스위칭한다는 점과 출발지 MAC을 속였을 때 생기는 일을 본다. 이어 Access·Distribution 스위치와 라우터의 계층 구조, L2가 감춰진 AWS 환경, VLAN까지 다룬다.",
+ "sections": [
+  {
+   "key": "1",
+   "num": "1",
+   "title": "L2에서 외울 용어",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "NIC, LAN 카드, MAC 주소, Frame. 이해 전까지는 용어를 정확히 외워 쓴다",
+   "time": "[00:00]~[01:30]",
+   "html": "<div class=\"side\"><span class=\"chip t\">00:00–01:30</span><span class=\"chip s\">슬라이드 27·28</span></div>\n<p>L2에서 외울 용어는 정해져 있다. <strong>NIC, (L2) Frame, LAN 카드, MAC 주소</strong>이고, 이 넷은 늘 같이 다닌다.</p>\n<ul>\n  <li>이해에 도달하기 전까지는 일정 수준의 <strong>암기가 필요하다</strong>. 특히 용어를 정확히 쓰는 것이 중요하다.</li>\n  <li>강사는 어휘력이 이해의 척도가 되기도 한다고 했다. 용어가 이해되지 않거나 의심이 생기면 바로 질문하라고 했다.</li>\n</ul>",
+   "text": "00:00–01:30슬라이드 27·28 L2에서 외울 용어는 정해져 있다. NIC, (L2) Frame, LAN 카드, MAC 주소이고, 이 넷은 늘 같이 다닌다. 이해에 도달하기 전까지는 일정 수준의 암기가 필요하다. 특히 용어를 정확히 쓰는 것이 중요하다. 강사는 어휘력이 이해의 척도가 되기도 한다고 했다. 용어가 이해되지 않거나 의심이 생기면 바로 질문하라고 했다."
+  },
+  {
+   "key": "2",
+   "num": "2",
+   "title": "NIC와 MAC 주소",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "NIC = LAN 카드. 단자 하나가 인터페이스이고, NIC마다 고유한 MAC 주소가 있다",
+   "time": "[01:30]~[03:57]",
+   "html": "<div class=\"side\"><span class=\"chip t\">01:30–03:57</span><span class=\"chip s\">슬라이드 29</span></div>\n<p><strong>NIC(Network Interface Card)</strong>를 흔히 <strong>LAN 카드</strong>라고 부른다. NIC마다 고유한 식별값이 있고, 그것이 <strong>MAC 주소(MAC address)</strong>다.</p>\n<ul>\n  <li>강사는 NIC라는 말을 써야 \"네트워크 공부 좀 했구나\"로 보인다고 했다 [09:18]. 앞 강의의 포트 4개짜리 LAN 카드는 NIC 인터페이스가 4개인 카드다.</li>\n  <li>NIC는 <strong>유선과 무선</strong> 두 종류가 있다. 슬라이드는 \"필요 시에만 구분\"이라고 적는다. 노트북에는 보통 무선 NIC가 내장돼 있고, PC는 메인보드에 유선 단자가 있다.</li>\n  <li><strong>인터페이스 = 단자</strong>로 생각하면 된다. USB도 인터페이스다.</li>\n  <li>행정 체계가 개인을 식별하려고 주민등록번호를 주듯, LAN 카드 하나마다 고유한 MAC 주소가 부여된다.</li>\n</ul>",
+   "text": "01:30–03:57슬라이드 29 NIC(Network Interface Card)를 흔히 LAN 카드라고 부른다. NIC마다 고유한 식별값이 있고, 그것이 MAC 주소(MAC address)다. 강사는 NIC라는 말을 써야 \"네트워크 공부 좀 했구나\"로 보인다고 했다 [09:18]. 앞 강의의 포트 4개짜리 LAN 카드는 NIC 인터페이스가 4개인 카드다. NIC는 유선과 무선 두 종류가 있다. 슬라이드는 \"필요 시에만 구분\"이라고 적는다. 노트북에는 보통 무선 NIC가 내장돼 있고, PC는 메인보드에 유선 단자가 있다. 인터페이스 = 단자로 생각하면 된다. USB도 인터페이스다. 행정 체계가 개인을 식별하려고 주민등록번호를 주듯, LAN 카드 하나마다 고유한 MAC 주소가 부여된다."
+  },
+  {
+   "key": "3",
+   "num": "3",
+   "title": "데이터 단위와 패킷",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "아날로그에는 단위가 없었다. 데이터를 끊어 보내면서 패킷이 생겼다",
+   "time": "[03:57]~[06:13]",
+   "html": "<div class=\"side\"><span class=\"chip t\">03:57–06:13</span></div>\n<p><strong>Frame은 데이터 단위</strong>다. 당분간은 단위에 신경 써야 한다.</p>\n<ul>\n  <li>아주 오래전 <strong>아날로그</strong> 시절(전화선을 직접 꽂아 연결하던 때)에는 데이터 단위가 없었다.</li>\n  <li>데이터를 <strong>끊어서 표현하는 디지털</strong> 개념이 나오면서 통신 데이터 단위가 <strong>패킷(packet)</strong>으로 확장됐다.\n    <ul>\n      <li>회선을 스트림으로 계속 점유하지 않으니 여러 통신이 동시에 가능한 구조가 됐다.</li>\n      <li>이렇게 만든 네트워크 중 가장 많이 쓰이는 것이 오늘날의 인터넷이다.</li>\n    </ul>\n  </li>\n</ul>\n<div class=\"box story\"><span class=\"label\">강사 이야기 [05:00]</span>1비트 개념을 만든 클로드 섀넌(Claude Shannon)에서 Claude AI의 이름을 따왔을 것이라고 했다. 직접 확인한 것은 아니라고 덧붙였다.</div>",
+   "text": "03:57–06:13 Frame은 데이터 단위다. 당분간은 단위에 신경 써야 한다. 아주 오래전 아날로그 시절(전화선을 직접 꽂아 연결하던 때)에는 데이터 단위가 없었다. 데이터를 끊어서 표현하는 디지털 개념이 나오면서 통신 데이터 단위가 패킷(packet)으로 확장됐다. 회선을 스트림으로 계속 점유하지 않으니 여러 통신이 동시에 가능한 구조가 됐다. 이렇게 만든 네트워크 중 가장 많이 쓰이는 것이 오늘날의 인터넷이다. 강사 이야기 [05:00]1비트 개념을 만든 클로드 섀넌(Claude Shannon)에서 Claude AI의 이름을 따왔을 것이라고 했다. 직접 확인한 것은 아니라고 덧붙였다."
+  },
+  {
+   "key": "4",
+   "num": "4",
+   "title": "LAN과 WAN: 집 안과 집 밖",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "LAN은 집 안, WAN은 집 밖. 보안의 대전제가 다르다",
+   "time": "[06:20]~[09:30]",
+   "html": "<div class=\"side\"><span class=\"chip t\">06:20–09:30</span></div>\n<p>네트워크는 규모에 따라 여러 종류가 있지만 이 수업은 <strong>WAN과 LAN 둘만</strong> 다룬다. 강사의 비유는 <strong>LAN = 집 안, WAN = 집 밖</strong>이다.</p>\n<ul>\n  <li><strong>WAN</strong>: 인터넷이 WAN에서 쓰는 대표 통신 프로토콜이다.</li>\n  <li><strong>LAN</strong>: 몇 대의 컴퓨터가 모여 자기들끼리 통신하는 작은 네트워크다.</li>\n  <li>가정이 모여 사회를 이루듯, LAN이라 부를 수 있는 <strong>네트워크 세그먼트</strong>가 모여 WAN을 이룬다.</li>\n</ul>\n\n<div class=\"box key\"><span class=\"label\">보안의 대전제</span>집 안에서는 속옷 바람으로 다녀도 괜찮지만 집 밖에서는 큰일 난다. LAN은 일정 수준의 보안이 보장된 안전한 공간으로 여겨지고 WAN은 그렇지 않다. 이 구분은 수업 내내 쓰는 기본 전제다.</div>",
+   "text": "06:20–09:30 네트워크는 규모에 따라 여러 종류가 있지만 이 수업은 WAN과 LAN 둘만 다룬다. 강사의 비유는 LAN = 집 안, WAN = 집 밖이다. WAN: 인터넷이 WAN에서 쓰는 대표 통신 프로토콜이다. LAN: 몇 대의 컴퓨터가 모여 자기들끼리 통신하는 작은 네트워크다. 가정이 모여 사회를 이루듯, LAN이라 부를 수 있는 네트워크 세그먼트가 모여 WAN을 이룬다. 보안의 대전제집 안에서는 속옷 바람으로 다녀도 괜찮지만 집 밖에서는 큰일 난다. LAN은 일정 수준의 보안이 보장된 안전한 공간으로 여겨지고 WAN은 그렇지 않다. 이 구분은 수업 내내 쓰는 기본 전제다."
+  },
+  {
+   "key": "5",
+   "num": "5",
+   "title": "Ethernet과 802.11",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "유선은 사실상 Ethernet, 무선은 IEEE 802.11",
+   "time": "[09:34]~[11:11]",
+   "html": "<div class=\"side\"><span class=\"chip t\">09:34–11:11</span><span class=\"chip s\">슬라이드 29</span></div>\n<ul>\n  <li>유선의 대표는 <strong>Ethernet</strong>이다. 토큰 링 같은 다른 규격도 있었지만 유선은 Ethernet으로 거의 통일됐다. \"유선이면 Ethernet\"으로 생각하면 된다.</li>\n  <li>무선은 <strong>802.11</strong> 규격이다.\n    <ul>\n      <li>802.11은 <strong>IEEE</strong>(전기·전자 전문가 협회)의 위원회 번호다. 위원회가 결정한 내용이 표준으로 공표되고, 모두가 따르면서 장비 사이 호환성이 생긴다.</li>\n      <li>802.11 뒤의 알파벳(a, b, g, n, ac, ax…)이 바뀌면서 성능과 내용이 바뀐다. 슬라이드는 802.11x로 묶어 적었다.</li>\n    </ul>\n  </li>\n</ul>\n<div class=\"box note\"><span class=\"label\">보충</span>정확히는 IEEE 802가 LAN/MAN 표준 위원회이고, .3(Ethernet), .11(무선 LAN)은 그 아래 작업 그룹 번호다. Wi-Fi는 802.11 장비의 상호 운용성을 인증하는 Wi-Fi Alliance의 상표이고, 요즘은 802.11ax를 Wi-Fi 6처럼 세대 번호로도 부른다.</div>",
+   "text": "09:34–11:11슬라이드 29 유선의 대표는 Ethernet이다. 토큰 링 같은 다른 규격도 있었지만 유선은 Ethernet으로 거의 통일됐다. \"유선이면 Ethernet\"으로 생각하면 된다. 무선은 802.11 규격이다. 802.11은 IEEE(전기·전자 전문가 협회)의 위원회 번호다. 위원회가 결정한 내용이 표준으로 공표되고, 모두가 따르면서 장비 사이 호환성이 생긴다. 802.11 뒤의 알파벳(a, b, g, n, ac, ax…)이 바뀌면서 성능과 내용이 바뀐다. 슬라이드는 802.11x로 묶어 적었다. 보충정확히는 IEEE 802가 LAN/MAN 표준 위원회이고, .3(Ethernet), .11(무선 LAN)은 그 아래 작업 그룹 번호다. Wi-Fi는 802.11 장비의 상호 운용성을 인증하는 Wi-Fi Alliance의 상표이고, 요즘은 802.11ax를 Wi-Fi 6처럼 세대 번호로도 부른다."
+  },
+  {
+   "key": "6",
+   "num": "6",
+   "title": "MAC 주소의 구조",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "48bit = 6바이트, 앞 3바이트는 제조사 ID. ipconfig /all로 확인한다",
+   "time": "[11:13]~[12:54]",
+   "html": "<div class=\"side\"><span class=\"chip t\">11:13–12:54</span><span class=\"chip s\">슬라이드 32</span></div>\n<p>MAC 주소는 <strong>48bit = 6바이트</strong>이고, 전 세계에서 유일한 값으로 볼 수 있다. <strong>앞 3바이트는 제조사 ID</strong>다(Intel, Realtek 등 제조사마다 다르다).</p>\n<ul>\n  <li>Windows에서 <code>ipconfig /all</code>을 실행하면 \"물리적 주소\"에 16진수 MAC 주소가 보인다.</li>\n  <li>강사 화면 예시는 VMware 가상 어댑터의 <code class=\"mono\">00-50-56-C0-00-08</code>이었다.</li>\n</ul>\n<div class=\"box note\"><span class=\"label\">보충</span>앞 3바이트를 <strong>OUI(Organizationally Unique Identifier)</strong>라고 부르고, IEEE가 제조사에 배정한다. 예시의 <code>00-50-56</code>은 VMware에 배정된 OUI다. 강의에는 나오지 않은 용어다.</div>",
+   "text": "11:13–12:54슬라이드 32 MAC 주소는 48bit = 6바이트이고, 전 세계에서 유일한 값으로 볼 수 있다. 앞 3바이트는 제조사 ID다(Intel, Realtek 등 제조사마다 다르다). Windows에서 ipconfig /all을 실행하면 \"물리적 주소\"에 16진수 MAC 주소가 보인다. 강사 화면 예시는 VMware 가상 어댑터의 00-50-56-C0-00-08이었다. 보충앞 3바이트를 OUI(Organizationally Unique Identifier)라고 부르고, IEEE가 제조사에 배정한다. 예시의 00-50-56은 VMware에 배정된 OUI다. 강의에는 나오지 않은 용어다."
+  },
+  {
+   "key": "7",
+   "num": "7",
+   "title": "MAC 주소와 보안: 공용 Wi-Fi",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "MAC 주소가 노출되면 감청·방해가 가능하다. 카페 Wi-Fi를 조심한다",
+   "time": "[12:54]~[17:46]",
+   "html": "<div class=\"side\"><span class=\"chip t\">12:54–17:46</span></div>\n<p>MAC 주소는 NIC에 부여되고, NIC와 통신하려면 그 MAC 주소를 알아야 한다. 그런데 <strong>MAC 주소가 알려지는 것은 보안상 바람직하지 않다</strong>. 주소를 도용할 방법이 있기 때문이다.</p>\n<ul>\n  <li>카페(별다방)의 <strong>AP</strong>(Wi-Fi)에 여러 사람이 노트북으로 접속하면 각자의 MAC 주소가 무선 환경에 무방비로 노출된다.</li>\n  <li>그러면 제3자가 <strong>신호를 감청</strong>하거나, 반대로 <strong>공격해서 통신을 끊거나 방해</strong>할 수 있다.</li>\n  <li>강사 권고: 카페 같은 곳에서 함부로 Wi-Fi를 쓰지 마라. 공격 원리와 기법은 뒤에서 다룬다고 했다.</li>\n</ul>",
+   "text": "12:54–17:46 MAC 주소는 NIC에 부여되고, NIC와 통신하려면 그 MAC 주소를 알아야 한다. 그런데 MAC 주소가 알려지는 것은 보안상 바람직하지 않다. 주소를 도용할 방법이 있기 때문이다. 카페(별다방)의 AP(Wi-Fi)에 여러 사람이 노트북으로 접속하면 각자의 MAC 주소가 무선 환경에 무방비로 노출된다. 그러면 제3자가 신호를 감청하거나, 반대로 공격해서 통신을 끊거나 방해할 수 있다. 강사 권고: 카페 같은 곳에서 함부로 Wi-Fi를 쓰지 마라. 공격 원리와 기법은 뒤에서 다룬다고 했다."
+  },
+  {
+   "key": "8",
+   "num": "8",
+   "title": "NIC 실물과 Ethernet 헤더",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "헤더 + 페이로드 = L2 Frame. \"프레임\"이 나오면 L2다",
+   "time": "[17:50]~[21:16]",
+   "html": "<div class=\"side\"><span class=\"chip t\">17:50–21:16</span><span class=\"chip s\">슬라이드 30·31</span></div>\n<p>슬라이드 30은 유선 LAN 카드와 무선 NIC 사진이다. <strong>PCI Express</strong> 카드는 메인보드에 꽂아 PC에서 쓰고, <strong>USB</strong> 타입은 USB만 지원하면 PC든 노트북이든 쓸 수 있다.</p>\n<p>데이터 한 덩어리는 <strong>헤더(header)</strong>와 <strong>페이로드(payload)</strong>로 나뉜다. 헤더는 페이로드를 실어 나르기 위한 설명이고, 그 형식은 프로토콜·네트워크 타입과 직접 관련된다. <strong>L2 Ethernet 헤더 + 페이로드 = L2 Frame</strong>이다.</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>필드</th><th>크기</th><th>뜻</th></tr></thead>\n<tbody>\n<tr><td>Destination MAC address</td><td class=\"mono\">48bit</td><td>목적지 MAC 주소</td></tr>\n<tr><td>Source MAC address</td><td class=\"mono\">48bit</td><td>출발지 MAC 주소</td></tr>\n<tr><td>Type</td><td class=\"mono\">16bit</td><td>뒤에 오는 데이터를 무엇으로 해석할지 알려 주는 값</td></tr>\n<tr><td>Data</td><td>–</td><td>페이로드. 그 안에 또 다른 헤더가 올 수 있다</td></tr>\n<tr><td>Trailer (FCS, CRC)</td><td class=\"mono\">32bit</td><td>오류 검사용</td></tr>\n</tbody>\n</table>\n</div>\n<div class=\"pkt\" role=\"img\" aria-label=\"L2 Frame 구조: 목적지 MAC, 출발지 MAC, Type으로 된 Ethernet 헤더 뒤에 Data, 끝에 FCS\">\n  <div class=\"pkt-row\" style=\"grid-template-columns: 3fr 3fr 1.2fr 5fr 1.6fr\">\n    <div class=\"pkt-cell c-l2\">Dst MAC<small>6B</small></div>\n    <div class=\"pkt-cell c-l2\">Src MAC<small>6B</small></div>\n    <div class=\"pkt-cell c-l2\">Type<small>2B</small></div>\n    <div class=\"pkt-cell c-data\">Data (Payload)<small>L3 헤더 + …</small></div>\n    <div class=\"pkt-cell c-l2\">FCS<small>4B</small></div>\n  </div>\n  <div class=\"pkt-row\" style=\"grid-template-columns: 3fr 3fr 1.2fr 5fr 1.6fr\"><div class=\"span\" style=\"grid-column: 1 / 4\">Ethernet 헤더</div><div class=\"span\" style=\"grid-column: 1 / 6\">L2 Frame</div></div>\n</div>\n\n<div class=\"box key\"><span class=\"label\">핵심</span>데이터 단위를 말하는데 \"프레임\"이 나오면 L2라고 생각하면 된다.</div>",
+   "text": "17:50–21:16슬라이드 30·31 슬라이드 30은 유선 LAN 카드와 무선 NIC 사진이다. PCI Express 카드는 메인보드에 꽂아 PC에서 쓰고, USB 타입은 USB만 지원하면 PC든 노트북이든 쓸 수 있다. 데이터 한 덩어리는 헤더(header)와 페이로드(payload)로 나뉜다. 헤더는 페이로드를 실어 나르기 위한 설명이고, 그 형식은 프로토콜·네트워크 타입과 직접 관련된다. L2 Ethernet 헤더 + 페이로드 = L2 Frame이다. 필드크기뜻 Destination MAC address48bit목적지 MAC 주소 Source MAC address48bit출발지 MAC 주소 Type16bit뒤에 오는 데이터를 무엇으로 해석할지 알려 주는 값 Data–페이로드. 그 안에 또 다른 헤더가 올 수 있다 Trailer (FCS, CRC)32bit오류 검사용 Dst MAC6B Src MAC6B Type2B Data (Payload)L3 헤더 + … FCS4B Ethernet 헤더L2 Frame 핵심데이터 단위를 말하는데 \"프레임\"이 나오면 L2라고 생각하면 된다."
+  },
+  {
+   "key": "9",
+   "num": "9",
+   "title": "L2 스위치와 MAC 테이블",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "목적지 MAC 주소를 근거로 한 단자에만 보내고, 근거는 메모리의 MAC 테이블에 둔다",
+   "time": "[21:19]~[30:04]",
+   "html": "<div class=\"side\"><span class=\"chip t\">21:19–30:04</span><span class=\"chip s\">슬라이드 33·34</span></div>\n<p><strong>L2 스위치는 MAC 주소를 근거로 스위칭한다.</strong> 강사가 \"잊으면 안 된다\"고 여러 번 강조한 내용이다. 스위칭이라는 말이 나오면 근거 정보를 떠올려야 한다.</p>\n<ul>\n  <li>장비를 다루는 사람들은 스위치의 단자를 <strong>인터페이스</strong>라고 부르고, 인터페이스마다 <strong>번호</strong>가 있다. 단자 하나를 <strong>포트</strong>라고도 한다. 단자가 24개면 24포트 허브(스위치)다.</li>\n  <li><strong>포설 작업</strong>: LAN 케이블을 깔고 단자마다 어디로 가는 선인지 라벨 태그를 붙이는 일이다. 까다롭고 꼼꼼해야 한다.</li>\n</ul>\n<div class=\"cards\">\n  <div class=\"card\"><h5>더미 허브 (1990년대 후반~2000년대 초반)</h5><p>전기 신호를 증폭만 해서 나머지 <strong>모든 단자</strong>로 보낸다. 느려서 지금은 쓰지 않는다.</p></div>\n  <div class=\"card\"><h5>스마트 스위치 (지금의 스위치)</h5><p>골라낸 <strong>한 단자에만</strong> 신호를 보낸다. 이것이 스위칭이다.</p></div>\n</div>\n<ul>\n  <li>Frame이 오면 스위치는 헤더의 <strong>목적지 MAC 주소</strong>를 읽고 24포트 중 어디로 보낼지 정한다.</li>\n  <li>이를 위해 스위치 안의 <strong>메모리</strong>를 일종의 DB로 쓴다. 이것이 <strong>MAC (address) 테이블</strong>이다. 용량은 보통 KB 단위지만 MAC 주소 하나가 6바이트라 많이 저장할 수 있고, 용량에 따라 성능이 조금씩 달라진다.</li>\n  <li>구성도에서 L2 스위치는 가로선 하나로 그리고 \"L2\"라고 적는다. PC(End-point)의 NIC는 점으로 그려 그 선에 잇는다.</li>\n  <li>NIC에는 녹색 불이 있어 신호가 오가면 깜빡이고, 회선에 문제가 있으면 주황색으로 깜빡인다.</li>\n</ul>\n<ol class=\"steps\">\n  <li>PC 1·2·3이 L2 스위치에 연결돼 있다. 1번이 3번에게 Frame을 보낸다</li>\n  <li>목적지 MAC은 3번 PC NIC의 MAC 주소다</li>\n  <li>스위치가 MAC 테이블에서 3번이 연결된 단자를 찾아 그쪽으로만 보낸다</li>\n  <li>2번에게는 신호가 가지 않는다</li>\n</ol>\n<div class=\"box note\"><span class=\"label\">보충</span>스위치는 MAC 테이블을 받은 Frame의 <strong>출발지</strong> MAC 주소로 채운다. \"이 주소는 이 포트에 있다\"고 배우는 것이다(MAC 학습). 테이블에 아직 없는 목적지로 가는 Frame은 들어온 포트를 뺀 모든 포트로 내보낸다(flooding). 그래서 출발지 MAC을 속이면 테이블이 오염된다(10절).</div>",
+   "text": "21:19–30:04슬라이드 33·34 L2 스위치는 MAC 주소를 근거로 스위칭한다. 강사가 \"잊으면 안 된다\"고 여러 번 강조한 내용이다. 스위칭이라는 말이 나오면 근거 정보를 떠올려야 한다. 장비를 다루는 사람들은 스위치의 단자를 인터페이스라고 부르고, 인터페이스마다 번호가 있다. 단자 하나를 포트라고도 한다. 단자가 24개면 24포트 허브(스위치)다. 포설 작업: LAN 케이블을 깔고 단자마다 어디로 가는 선인지 라벨 태그를 붙이는 일이다. 까다롭고 꼼꼼해야 한다. 더미 허브 (1990년대 후반~2000년대 초반)전기 신호를 증폭만 해서 나머지 모든 단자로 보낸다. 느려서 지금은 쓰지 않는다. 스마트 스위치 (지금의 스위치)골라낸 한 단자에만 신호를 보낸다. 이것이 스위칭이다. Frame이 오면 스위치는 헤더의 목적지 MAC 주소를 읽고 24포트 중 어디로 보낼지 정한다. 이를 위해 스위치 안의 메모리를 일종의 DB로 쓴다. 이것이 MAC (address) 테이블이다. 용량은 보통 KB 단위지만 MAC 주소 하나가 6바이트라 많이 저장할 수 있고, 용량에 따라 성능이 조금씩 달라진다. 구성도에서 L2 스위치는 가로선 하나로 그리고 \"L2\"라고 적는다. PC(End-point)의 NIC는 점으로 그려 그 선에 잇는다. NIC에는 녹색 불이 있어 신호가 오가면 깜빡이고, 회선에 문제가 있으면 주황색으로 깜빡인다. PC 1·2·3이 L2 스위치에 연결돼 있다. 1번이 3번에게 Frame을 보낸다 목적지 MAC은 3번 PC NIC의 MAC 주소다 스위치가 MAC 테이블에서 3번이 연결된 단자를 찾아 그쪽으로만 보낸다 2번에게는 신호가 가지 않는다 보충스위치는 MAC 테이블을 받은 Frame의 출발지 MAC 주소로 채운다. \"이 주소는 이 포트에 있다\"고 배우는 것이다(MAC 학습). 테이블에 아직 없는 목적지로 가는 Frame은 들어온 포트를 뺀 모든 포트로 내보낸다(flooding). 그래서 출발지 MAC을 속이면 테이블이 오염된다(10절)."
+  },
+  {
+   "key": "10",
+   "num": "10",
+   "title": "출발지 MAC 위조와 그 피해",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "해킹은 속임에서 출발한다. 출발지 MAC을 속이면 응답이 엉뚱한 곳으로 가고 스위치도 혼란에 빠진다",
+   "time": "[30:04]~[39:26]",
+   "html": "<div class=\"side\"><span class=\"chip t\">30:04–39:26</span></div>\n<p>강사의 말: <strong>해킹은 속임에서 출발한다.</strong> 1번이 3번에게 Frame을 보내면서 <strong>출발지 MAC을 1번이 아니라 2번으로 바꿔</strong> 보내는 경우를 보자.</p>\n<ul>\n  <li>3번의 <strong>응답이 2번으로 간다.</strong> 2번은 보낸 적 없는 데이터에 대한 응답을 받는다. 주문하지 않은 택배가 온 것과 같다.</li>\n  <li>대부분의 기술은 <strong>순진하다.</strong> 받은 데이터를 근거 없이 믿고, 조작됐을 가능성을 고려하지 않는다.</li>\n  <li><strong>L2 스위치도 속는다.</strong>\n    <ul>\n      <li>스위치는 단자마다 어떤 MAC 주소의 NIC가 있는지 모아 MAC 테이블에 매핑해 둔다.</li>\n      <li>알던 것과 다른 단자에서 그 주소가 나타나니 테이블을 <strong>갱신하려 든다.</strong></li>\n      <li>강사 설명: 저렴한 스위치일수록 갱신하다 자료 구조가 통째로 엉키고, 스위치가 멈춰 네트워크 전체가 서 버린다.</li>\n    </ul>\n  </li>\n  <li>서버팜이라면 더 심각하다. 예를 들어 1번 웹 서버, 3번 WAS(API 서버), 2번 DB가 한 LAN에 있으면, L2 스위치 하나가 무력화되는 순간 서비스 전체가 멈춘다. 거의 하드웨어 수준의 중단이다.</li>\n  <li>온프레미스를 직접 운영하면 L2 스위치 오동작이나 정전까지 고려해 <strong>페일오버</strong>를 설계해야 한다. 강사는 이런 고민이 번거로워 클라우드로 넘어가는 것도 한 이유라고 했다.</li>\n</ul>\n\n<div class=\"box note\"><span class=\"label\">보충</span>출발지 MAC을 속이는 공격을 보통 <strong>MAC 스푸핑(spoofing)</strong>이라고 부른다. 가짜 출발지 MAC을 대량으로 보내 MAC 테이블을 가득 채우는 <strong>MAC 플러딩(MAC flooding)</strong>도 있다. 테이블이 가득 차면 스위치가 목적지를 모르는 Frame을 모든 포트로 내보내 허브처럼 동작하고, 공격자가 남의 트래픽을 볼 수 있게 된다. 관리형 스위치는 포트마다 허용할 MAC 주소 수를 제한하는 포트 보안(port security)으로 막는다.</div>",
+   "text": "30:04–39:26 강사의 말: 해킹은 속임에서 출발한다. 1번이 3번에게 Frame을 보내면서 출발지 MAC을 1번이 아니라 2번으로 바꿔 보내는 경우를 보자. 3번의 응답이 2번으로 간다. 2번은 보낸 적 없는 데이터에 대한 응답을 받는다. 주문하지 않은 택배가 온 것과 같다. 대부분의 기술은 순진하다. 받은 데이터를 근거 없이 믿고, 조작됐을 가능성을 고려하지 않는다. L2 스위치도 속는다. 스위치는 단자마다 어떤 MAC 주소의 NIC가 있는지 모아 MAC 테이블에 매핑해 둔다. 알던 것과 다른 단자에서 그 주소가 나타나니 테이블을 갱신하려 든다. 강사 설명: 저렴한 스위치일수록 갱신하다 자료 구조가 통째로 엉키고, 스위치가 멈춰 네트워크 전체가 서 버린다. 서버팜이라면 더 심각하다. 예를 들어 1번 웹 서버, 3번 WAS(API 서버), 2번 DB가 한 LAN에 있으면, L2 스위치 하나가 무력화되는 순간 서비스 전체가 멈춘다. 거의 하드웨어 수준의 중단이다. 온프레미스를 직접 운영하면 L2 스위치 오동작이나 정전까지 고려해 페일오버를 설계해야 한다. 강사는 이런 고민이 번거로워 클라우드로 넘어가는 것도 한 이유라고 했다. 보충출발지 MAC을 속이는 공격을 보통 MAC 스푸핑(spoofing)이라고 부른다. 가짜 출발지 MAC을 대량으로 보내 MAC 테이블을 가득 채우는 MAC 플러딩(MAC flooding)도 있다. 테이블이 가득 차면 스위치가 목적지를 모르는 Frame을 모든 포트로 내보내 허브처럼 동작하고, 공격자가 남의 트래픽을 볼 수 있게 된다. 관리형 스위치는 포트마다 허용할 MAC 주소 수를 제한하는 포트 보안(port security)으로 막는다."
+  },
+  {
+   "key": "11",
+   "num": "11",
+   "title": "L2 Access 스위치",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "End-point와 직접 닿는 스위치. 24포트면 1개는 업링크다",
+   "time": "[39:28]~[42:29]",
+   "html": "<div class=\"side\"><span class=\"chip t\">39:28–42:29</span><span class=\"chip s\">슬라이드 34</span></div>\n<p><strong>End-point와 직접 맞닿은 스위치</strong>가 <strong>L2 Access 스위치</strong>다. MAC 주소를 근거로 스위칭한다.</p>\n<ul>\n  <li>네트워크에서 <strong>\"Access\"</strong>라는 말이 나오면 End-point와 직접 붙어 있다는 뜻으로 떠올리면 된다. 유선이든 무선이든 같다. 무선의 <strong>AP</strong>도 Access Point다.</li>\n  <li>24포트 스위치에 연결할 수 있는 End-point는 <strong>23개</strong>다. 1개는 상위로 올라가는 <strong>업링크(uplink)</strong>로 쓰기 때문이다. 규모로는 사무실 방 하나 정도다.</li>\n  <li>구성도 아이콘: 화살표가 하나인 스위치 아이콘이 L2 Access 스위치다. 약식으로는 가로선에 PC를 점으로 붙여 그린다.</li>\n</ul>",
+   "text": "39:28–42:29슬라이드 34 End-point와 직접 맞닿은 스위치가 L2 Access 스위치다. MAC 주소를 근거로 스위칭한다. 네트워크에서 \"Access\"라는 말이 나오면 End-point와 직접 붙어 있다는 뜻으로 떠올리면 된다. 유선이든 무선이든 같다. 무선의 AP도 Access Point다. 24포트 스위치에 연결할 수 있는 End-point는 23개다. 1개는 상위로 올라가는 업링크(uplink)로 쓰기 때문이다. 규모로는 사무실 방 하나 정도다. 구성도 아이콘: 화살표가 하나인 스위치 아이콘이 L2 Access 스위치다. 약식으로는 가로선에 PC를 점으로 붙여 그린다."
+  },
+  {
+   "key": "12",
+   "num": "12",
+   "title": "L2 Distribution 스위치와 라우터",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "Access 스위치를 위한 스위치. 라우터는 게이트웨이이고 LAN과 WAN의 경계다",
+   "time": "[42:14]~[48:14]",
+   "html": "<div class=\"side\"><span class=\"chip t\">42:14–48:14</span><span class=\"chip s\">슬라이드 35</span></div>\n<p><strong>L2 Distribution 스위치는 L2 Access 스위치를 위한 스위치</strong>다. 각 방의 Access 스위치 업링크가 여기로 모이고, End-point를 바로 붙이지 않는 것이 보통이다. 그 위의 <strong>라우터</strong>는 게이트웨이이고, <strong>LAN과 WAN의 경계</strong>다.</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>구분</th><th>L2 Access 스위치</th><th>L2 Distribution 스위치</th><th>라우터</th></tr></thead>\n<tbody>\n<tr><td>구성도 아이콘</td><td>화살표 1개</td><td>화살표 4개</td><td>원통형 (X자 화살표)</td></tr>\n<tr><td>가격대 (강사 설명)</td><td>10만 원대</td><td>100만 원대</td><td>–</td></tr>\n<tr><td>규모 (강사 설명)</td><td>사무실 방 하나</td><td>건물 한 층</td><td>건물 하나 (4~5층 건물에 한 대 정도)</td></tr>\n<tr><td>연결 대상</td><td>End-point</td><td>L2 Access 스위치</td><td>Distribution 스위치, 바깥(WAN)</td></tr>\n</tbody>\n</table>\n</div>\n<ul>\n  <li>Distribution 스위치는 <strong>VLAN 기능을 제공하는 것이 일반적</strong>이다(14절).</li>\n  <li>앞 강의에서 비싼 스위치는 CPU와 RAM을 가져 Host처럼 동작하기도 한다고 했다. Distribution 스위치급이 그렇다.\n    <ul>\n      <li>전원을 켜면 <strong>부팅</strong>하고, PuTTY 같은 프로그램으로 <strong>콘솔</strong>에 접속해 명령으로 설정한다.</li>\n      <li>명령 체계는 제조사(Cisco, Netgear, ipTIME 등)마다 다르다. Cisco는 이 설정 능력을 자격 제도로 운영한다.</li>\n      <li>이 스위치를 제대로 다루려면 수업을 60시간으로 늘려도 모자라다고 했다.</li>\n    </ul>\n  </li>\n  <li>이 구성에서 PC의 네트워크 설정을 보면 게이트웨이가 모두 이 라우터로 돼 있을 것이다.</li>\n  <li>라우터를 경계로 <strong>안쪽은 LAN, 바깥은 WAN(인터넷)</strong>이다. 강사는 이해를 위해 약간 단순화한 기준이라고 했다. 구조는 방(Access) → 층(Distribution) → 건물(Router) → 인터넷으로 이어지는 계층 구조다.</li>\n</ul>",
+   "text": "42:14–48:14슬라이드 35 L2 Distribution 스위치는 L2 Access 스위치를 위한 스위치다. 각 방의 Access 스위치 업링크가 여기로 모이고, End-point를 바로 붙이지 않는 것이 보통이다. 그 위의 라우터는 게이트웨이이고, LAN과 WAN의 경계다. 구분L2 Access 스위치L2 Distribution 스위치라우터 구성도 아이콘화살표 1개화살표 4개원통형 (X자 화살표) 가격대 (강사 설명)10만 원대100만 원대– 규모 (강사 설명)사무실 방 하나건물 한 층건물 하나 (4~5층 건물에 한 대 정도) 연결 대상End-pointL2 Access 스위치Distribution 스위치, 바깥(WAN) Distribution 스위치는 VLAN 기능을 제공하는 것이 일반적이다(14절). 앞 강의에서 비싼 스위치는 CPU와 RAM을 가져 Host처럼 동작하기도 한다고 했다. Distribution 스위치급이 그렇다. 전원을 켜면 부팅하고, PuTTY 같은 프로그램으로 콘솔에 접속해 명령으로 설정한다. 명령 체계는 제조사(Cisco, Netgear, ipTIME 등)마다 다르다. Cisco는 이 설정 능력을 자격 제도로 운영한다. 이 스위치를 제대로 다루려면 수업을 60시간으로 늘려도 모자라다고 했다. 이 구성에서 PC의 네트워크 설정을 보면 게이트웨이가 모두 이 라우터로 돼 있을 것이다. 라우터를 경계로 안쪽은 LAN, 바깥은 WAN(인터넷)이다. 강사는 이해를 위해 약간 단순화한 기준이라고 했다. 구조는 방(Access) → 층(Distribution) → 건물(Router) → 인터넷으로 이어지는 계층 구조다."
+  },
+  {
+   "key": "13",
+   "num": "13",
+   "title": "AWS 환경의 특수성",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "L2는 노출되지 않고 설정도 불가하다. SDN으로 추상화되어 있다",
+   "time": "[48:17]~[52:34]",
+   "html": "<div class=\"side\"><span class=\"chip t\">48:17–52:34</span><span class=\"chip s\">슬라이드 36</span></div>\n<p>슬라이드 요약: AWS에서 <strong>L2 수준 네트워크는 노출되지 않으며 설정도 불가</strong>하다.</p>\n<ul>\n  <li>AWS VPC는 <strong>SDN(Software Defined Networking)</strong>으로 구현되어 L2 개념이 추상화(자동 처리)돼 있다.\n    <ul>\n      <li>사실상 <strong>MAC 주소 기반 통신이 없다.</strong> 가상 네트워크 패브릭을 통해 <strong>IP 기반으로 라우팅</strong>한다.</li>\n      <li><strong>ARP 요청도 가상화</strong>해서 처리하고 <strong>브로드캐스트가 없다.</strong></li>\n    </ul>\n  </li>\n  <li><strong>VLAN을 직접 구성할 수 없다.</strong> 대신 <strong>서브넷과 보안 그룹</strong> 설정으로 대체한다. STP도 없다.</li>\n  <li>AWS, Google Cloud, 네이버 클라우드 같은 곳에서는 Cisco 자격증으로 배우는 스위치 설정을 할 수 없다. 그래서 예전보다 Cisco 자격증의 실효성이 줄었다고 했다.</li>\n  <li>SDN을 제대로 논하려면 <strong>브로드캐스트</strong>와 그로 인한 비효율, 가상화와 결합한 효과를 먼저 알아야 한다. 브로드캐스트는 다음 강의(3.3)에서 다룬다.</li>\n  <li>MAC 기반 통신이 없으니 10절 같은 MAC 위조 사고가 구조적으로 일어나기 어렵다. 그래서 보안이 한 단계 높은 상태에서 출발한다고 했다.</li>\n</ul>\n\n<div class=\"box check\"><span class=\"label\">확인 필요</span>① 강사는 가상 환경이 \"보통 컨테이너 기술로 만들어져 있다\"고 했다 [48:30]. AWS EC2는 하이퍼바이저(Nitro) 위의 가상 머신이다. \"격리된 가상 환경\"이라는 넓은 뜻으로 읽는 편이 안전하다. ② 강사는 유튜브가 막대한 트래픽을 감당하려고 실험적이던 SDN을 도입해 네트워크 효율을 90%대까지 높였다고 했다. 공개 자료로 널리 알려진 사례는 Google이 데이터센터 사이 WAN(B4)에 SDN을 적용해 회선 활용률을 100% 가까이 끌어올린 것이다(2013년 SIGCOMM 논문). 강사가 말한 사례가 이것인지는 강의만으로 확인할 수 없다.</div>",
+   "text": "48:17–52:34슬라이드 36 슬라이드 요약: AWS에서 L2 수준 네트워크는 노출되지 않으며 설정도 불가하다. AWS VPC는 SDN(Software Defined Networking)으로 구현되어 L2 개념이 추상화(자동 처리)돼 있다. 사실상 MAC 주소 기반 통신이 없다. 가상 네트워크 패브릭을 통해 IP 기반으로 라우팅한다. ARP 요청도 가상화해서 처리하고 브로드캐스트가 없다. VLAN을 직접 구성할 수 없다. 대신 서브넷과 보안 그룹 설정으로 대체한다. STP도 없다. AWS, Google Cloud, 네이버 클라우드 같은 곳에서는 Cisco 자격증으로 배우는 스위치 설정을 할 수 없다. 그래서 예전보다 Cisco 자격증의 실효성이 줄었다고 했다. SDN을 제대로 논하려면 브로드캐스트와 그로 인한 비효율, 가상화와 결합한 효과를 먼저 알아야 한다. 브로드캐스트는 다음 강의(3.3)에서 다룬다. MAC 기반 통신이 없으니 10절 같은 MAC 위조 사고가 구조적으로 일어나기 어렵다. 그래서 보안이 한 단계 높은 상태에서 출발한다고 했다. 확인 필요① 강사는 가상 환경이 \"보통 컨테이너 기술로 만들어져 있다\"고 했다 [48:30]. AWS EC2는 하이퍼바이저(Nitro) 위의 가상 머신이다. \"격리된 가상 환경\"이라는 넓은 뜻으로 읽는 편이 안전하다. ② 강사는 유튜브가 막대한 트래픽을 감당하려고 실험적이던 SDN을 도입해 네트워크 효율을 90%대까지 높였다고 했다. 공개 자료로 널리 알려진 사례는 Google이 데이터센터 사이 WAN(B4)에 SDN을 적용해 회선 활용률을 100% 가까이 끌어올린 것이다(2013년 SIGCOMM 논문). 강사가 말한 사례가 이것인지는 강의만으로 확인할 수 없다."
+  },
+  {
+   "key": "14",
+   "num": "14",
+   "title": "VLAN",
+   "kind": "body",
+   "lecture": 4,
+   "summary": "논리적 = 가상. LAN을 스위치 설정으로 묶는 것이 VLAN이다",
+   "time": "[52:36]~[54:36]",
+   "html": "<div class=\"side\"><span class=\"chip t\">52:36–54:36</span></div>\n<p>L2라는 말은 원래 <strong>물리적 LAN 환경</strong>을 뜻한다. LAN 설정을 소프트웨어로, 논리적으로 바꿀 수 있으면 그것이 <strong>VLAN(Virtual LAN)</strong>이다.</p>\n<ul>\n  <li>강사의 요령: IT에서 <strong>\"논리적(logical)\"이라는 말은 거의 \"가상(virtual)\"으로 바꿀 수 있다.</strong></li>\n  <li>물리적으로는 Access 스위치 하나에 묶인 PC 3대가 하나의 LAN이다.</li>\n  <li>VLAN을 쓰면 Distribution 스위치에 \"이 PC들과 저 방의 PC를 하나의 LAN으로 묶어 줘\"라고 설정할 수 있다. 같은 물리 세그먼트에 있어도 다른 LAN이 될 수 있다.</li>\n  <li>그렇다면 LAN을 구분하는 범위의 한계는 무엇인가? 이 질문이 다음 강의의 <strong>브로드캐스트</strong>로 이어진다.</li>\n</ul>",
+   "text": "52:36–54:36 L2라는 말은 원래 물리적 LAN 환경을 뜻한다. LAN 설정을 소프트웨어로, 논리적으로 바꿀 수 있으면 그것이 VLAN(Virtual LAN)이다. 강사의 요령: IT에서 \"논리적(logical)\"이라는 말은 거의 \"가상(virtual)\"으로 바꿀 수 있다. 물리적으로는 Access 스위치 하나에 묶인 PC 3대가 하나의 LAN이다. VLAN을 쓰면 Distribution 스위치에 \"이 PC들과 저 방의 PC를 하나의 LAN으로 묶어 줘\"라고 설정할 수 있다. 같은 물리 세그먼트에 있어도 다른 LAN이 될 수 있다. 그렇다면 LAN을 구분하는 범위의 한계는 무엇인가? 이 질문이 다음 강의의 브로드캐스트로 이어진다."
+  },
+  {
+   "key": "qa",
+   "num": "15",
+   "title": "질의응답",
+   "kind": "qa",
+   "lecture": 4,
+   "summary": "네트워크 패브릭이란 무엇인가",
+   "time": "[55:14]~[56:31]",
+   "html": "<div class=\"side\"><span class=\"chip t\">55:14–56:31</span></div>\n\n<h3 id=\"q1\">Q. 네트워크 패브릭이 무엇인가?</h3>\n<div class=\"side\"><span class=\"chip t\">55:14–56:31</span></div>\n<ul>\n  <li><strong>강사 답: 간단히 세그먼트라고 생각해도 된다.</strong> 네트워크를 어떤 단위로 쪼개 나눈 것이다.</li>\n  <li>구성도를 평면적으로 그렸을 때의 그런 묶음 하나, 곧 전체적인 구조를 가리킨다. 대단한 용어는 아니라고 했다.</li>\n</ul>\n<div class=\"box check\"><span class=\"label\">확인 필요</span>업계에서 \"네트워크 패브릭(network fabric)\"은 보통 세그먼트 하나보다, 여러 스위치가 촘촘히 연결되어 하나의 큰 스위치처럼 동작하는 네트워크 전체를 가리킨다. 데이터센터의 스파인-리프(spine-leaf) 구조가 대표적이다. 슬라이드 36의 \"가상 네트워크 패브릭\"은 VPC를 실제로 실어 나르는 AWS 내부의 가상 네트워크 기반을 뜻한다.</div>\n<p class=\"muted\">[56:31] 이후 휴식 안내.</p>",
+   "text": "55:14–56:31 Q. 네트워크 패브릭이 무엇인가? 55:14–56:31 강사 답: 간단히 세그먼트라고 생각해도 된다. 네트워크를 어떤 단위로 쪼개 나눈 것이다. 구성도를 평면적으로 그렸을 때의 그런 묶음 하나, 곧 전체적인 구조를 가리킨다. 대단한 용어는 아니라고 했다. 확인 필요업계에서 \"네트워크 패브릭(network fabric)\"은 보통 세그먼트 하나보다, 여러 스위치가 촘촘히 연결되어 하나의 큰 스위치처럼 동작하는 네트워크 전체를 가리킨다. 데이터센터의 스파인-리프(spine-leaf) 구조가 대표적이다. 슬라이드 36의 \"가상 네트워크 패브릭\"은 VPC를 실제로 실어 나르는 AWS 내부의 가상 네트워크 기반을 뜻한다. [56:31] 이후 휴식 안내."
+  }
+ ],
+ "review": [
+  {
+   "q": "L2에서 늘 같이 다니는 용어 네 가지는? NIC와 LAN 카드는 어떤 관계인가?",
+   "a": "<p>NIC, (L2) Frame, LAN 카드, MAC 주소다. NIC(Network Interface Card)를 흔히 LAN 카드라고 부른다. 같은 것이다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "강사는 인터페이스를 무엇으로 생각하라고 했나? MAC 주소는 무엇에 비유했나?",
+   "a": "<p>인터페이스는 단자다(USB도 인터페이스). MAC 주소는 NIC마다 붙은 고유 식별값으로, 사람의 주민등록번호에 비유했다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "패킷이라는 데이터 단위는 어떻게 생겼나? 그 장점은?",
+   "a": "<p>아날로그 시절에는 단위가 없었고, 데이터를 끊어서 표현하는 디지털 개념이 나오면서 패킷이 생겼다. 회선을 계속 점유하지 않아 여러 통신이 동시에 가능해졌다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "LAN과 WAN을 \"집 안\"과 \"집 밖\"에 비유한 이유를 보안 관점에서 설명하라.",
+   "a": "<p>집 안에서는 속옷 바람으로 다녀도 되지만 집 밖에서는 안 된다. LAN은 일정 수준의 보안이 보장된 안전한 공간으로, WAN은 그렇지 않은 공간으로 다룬다. 다루는 대전제가 다르다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "유선과 무선의 대표 규격은? 802.11은 무엇의 번호인가?",
+   "a": "<p>유선은 Ethernet, 무선은 802.11이다. 802.11은 IEEE의 위원회(정확히는 802 위원회의 작업 그룹) 번호다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "MAC 주소는 몇 비트(몇 바이트)이고, 앞 3바이트는 무엇을 뜻하나? Windows에서 어떻게 확인하나?",
+   "a": "<p>48bit = 6바이트다. 앞 3바이트는 제조사 ID(OUI)다. <code>ipconfig /all</code>의 \"물리적 주소\"에서 확인한다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "카페 Wi-Fi에서 MAC 주소가 노출되면 어떤 위험이 있나?",
+   "a": "<p>제3자가 신호를 감청하거나, 공격해서 통신을 끊거나 방해할 수 있다. MAC 주소를 도용할 방법이 있기 때문이다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "L2 Frame은 무엇과 무엇으로 이루어지나? Ethernet 헤더의 주요 필드는?",
+   "a": "<p>L2 Ethernet 헤더 + 페이로드다. 헤더는 목적지 MAC(48bit), 출발지 MAC(48bit), Type이고, 끝에 오류 검사용 Trailer(FCS, CRC)가 붙는다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "더미 허브와 스위치의 동작 차이는?",
+   "a": "<p>더미 허브는 신호를 증폭해 나머지 모든 단자로 보낸다. 스위치는 골라낸 한 단자에만 보낸다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "L2 스위치의 스위칭 근거와 그 근거를 저장하는 곳은?",
+   "a": "<p>Frame 헤더의 목적지 MAC 주소다. 근거는 스위치 메모리의 MAC (address) 테이블에 둔다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "PC 1이 PC 3에게 Frame을 보낼 때 PC 2에게도 신호가 가나?",
+   "a": "<p>가지 않는다. 스위치가 MAC 테이블에서 3번이 연결된 단자를 찾아 그쪽으로만 보낸다(단, 테이블에 아직 없는 목적지라면 모든 포트로 내보낸다).</p>",
+   "lecture": 4
+  },
+  {
+   "q": "1번 PC가 출발지 MAC을 2번으로 위조해 3번에게 보내면 어떤 일이 생기나? 피해자는 누구누구인가?",
+   "a": "<p>3번의 응답이 2번으로 간다. 2번은 보낸 적 없는 응답을 받고, 스위치는 알던 것과 다른 단자에서 그 주소가 나타나 테이블을 갱신하려다 혼란에 빠진다. 2번과 L2 스위치(그리고 그 LAN 전체)가 피해자다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "강사가 \"기술은 순진하다\"고 한 뜻은?",
+   "a": "<p>대부분의 기술은 받은 데이터를 근거 없이 믿고, 조작됐을 가능성을 고려하지 않는다는 뜻이다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "\"Access\"라는 말이 나오면 무엇을 떠올려야 하나? 24포트 Access 스위치에 End-point를 23개만 붙이는 이유는?",
+   "a": "<p>End-point와 직접 붙어 있다는 뜻이다(AP도 Access Point). 1개 포트는 상위로 올라가는 업링크로 쓰기 때문이다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "L2 Access 스위치, L2 Distribution 스위치, 라우터의 역할과 규모를 비교하라.",
+   "a": "<p>Access는 End-point를 붙이는 방 하나 규모, Distribution은 Access 스위치들의 업링크를 모으는 층 하나 규모(VLAN 제공), 라우터는 건물 하나 규모의 게이트웨이로 바깥(WAN)과 잇는다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "강사가 제시한 LAN과 WAN을 나누는 기준은?",
+   "a": "<p>라우터다. 라우터 안쪽은 LAN, 바깥은 WAN(인터넷)이다. 이해를 위해 단순화한 기준이다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "Distribution 스위치급 장비는 어떻게 설정하나?",
+   "a": "<p>CPU와 RAM을 가져 전원을 켜면 부팅하고, PuTTY 같은 프로그램으로 콘솔에 접속해 제조사별 명령으로 설정한다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "AWS VPC에서 L2를 설정할 수 없는 이유와, VLAN 대신 쓰는 것은?",
+   "a": "<p>VPC는 SDN으로 구현되어 L2가 추상화돼 있고, MAC 기반 통신과 브로드캐스트 없이 IP 기반으로 라우팅한다. VLAN 대신 서브넷과 보안 그룹으로 나눈다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "AWS에서 MAC 위조 사고가 일어나기 어려운 이유는?",
+   "a": "<p>사실상 MAC 주소 기반 통신이 없고 ARP도 가상화해 처리하기 때문이다.</p>",
+   "lecture": 4
+  },
+  {
+   "q": "VLAN은 무엇이고, \"논리적\"이라는 말과 어떤 관계인가?",
+   "a": "<p>LAN을 물리 배치가 아니라 스위치 설정으로 논리적으로 묶는 것이다. IT에서 \"논리적\"은 거의 \"가상\"으로 바꿀 수 있으므로 Virtual LAN이 된다.</p>",
+   "lecture": 4
+  }
+ ],
+ "css": "/* ---------- 레이아웃: 목차 | 본문 | 여백 ---------- */\n\n/* ---------- 여백 메모(시간·슬라이드) ---------- */\n\n/* ---------- 머리말 ---------- */\n\n/* ---------- 제목 ---------- */\n\n/* ---------- 상자 ---------- */\n\n/* ---------- 표 ---------- */\n\n/* ---------- 그림 ---------- */\n\n/* ---------- 패킷 구조 그림 ---------- */\n\n/* ---------- 계층 단위 줄 ---------- */\n\n/* ---------- 단계 목록 ---------- */\n\n/* ---------- 비교 카드 ---------- */\n\n/* ---------- 흐름도(SVG) ---------- */\n\n/* ---------- 구간별 프레임 ---------- */\n\n/* ---------- 복습 질문 ---------- */\n\n/* ---------- 상단 버튼 ---------- */\n\n/* ---------- 반응형 ---------- */",
+ "scripts": [],
+ "chars": 7464
+}

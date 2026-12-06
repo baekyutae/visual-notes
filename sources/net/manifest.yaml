@@ -1,0 +1,72 @@
+# 수집한 원본 노트. 출처: 사용자가 정리한 null null network 강의 노트(로컬 노트정리 폴더)
+collectedAt: 2026-12-06
+public: true
+items:
+  - file: 1강 과정소개 및 사전지식 점검.html
+    lesson: basics
+    lecture: 1
+    modified: 2026-11-21
+  - file: 2강 기초이론 설명 (컴퓨터 구조 및 소켓 등).html
+    lesson: basics
+    lecture: 2
+    modified: 2026-11-26
+  - file: 3강 인터넷과 스위치에 관한 설명까지.html
+    lesson: internet-switch
+    lecture: 3
+    modified: 2026-11-26
+  - file: 4강 L2 수준에서 출발.html
+    lesson: l2
+    lecture: 4
+    modified: 2026-11-26
+  - file: 5강 LAN, WAN, Broadcast.html
+    lesson: lan-wan
+    lecture: 5
+    modified: 2026-11-26
+  - file: 6강 인터넷 = Router + DNS.html
+    lesson: router-dns
+    lecture: 6
+    modified: 2026-11-26
+  - file: 7강 IPv4 주소 구조.html
+    lesson: ipv4
+    lecture: 7
+    modified: 2026-11-26
+  - file: 8강 택배와 닮은 Packet, 계층별 데이터 단위.html
+    lesson: packet
+    lecture: 8
+    modified: 2026-11-16
+  - file: 9강 IP에 대한 더 깊은 이해 (헤더 분석, Loopback, East-west 트래픽).html
+    lesson: ip-deep
+    lecture: 9
+    modified: 2026-11-17
+  - file: 10강 라우터에 대한 최소 상식, 단편화 및 보안에 관한 내용 일부, DHCP.html
+    lesson: router-dhcp
+    lecture: 10
+    modified: 2026-11-17
+  - file: 11강 ARP, ARP spoofing과 MITM 원리.html
+    lesson: arp
+    lecture: 11
+    modified: 2026-11-18
+  - file: 12강 TCP와 UDP 소개 및 Port 번호에 대한 깊은 이해.html
+    lesson: tcp-udp
+    lecture: 12
+    modified: 2026-11-18
+  - file: 13강 TCP 세션과 상태.html
+    lesson: tcp-state
+    lecture: 13
+    modified: 2026-11-20
+  - file: 14강 TCP 연결에 관한 정상·비정상 상황 및 현상분석.html
+    lesson: tcp-abnormal
+    lecture: 14
+    modified: 2026-11-20
+  - file: 15강 연결이라는 착각에 관하여.html
+    lesson: connection-illusion
+    lecture: 15
+    modified: 2026-12-03
+  - file: 16강 대표적인 TCP 장애유형 및 혼잡 대응원리.html
+    lesson: tcp-failure
+    lecture: 16
+    modified: 2026-12-03
+  - file: 17강 TCP 송수신 구조 정리 및 질문 답변.html
+    lesson: tcp-io
+    lecture: 17
+    modified: 2026-12-03

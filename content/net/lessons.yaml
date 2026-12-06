@@ -1,0 +1,95 @@
+# 네트워크 트랙 레슨 목록. 수집 스크립트(scripts/ingest-notes.mjs)가 이 목록을 기준으로
+# 강의 노트 HTML을 레슨 JSON으로 바꾼다. 강의 1강 = 레슨 1개, 1강(과정 소개)은 2강에 합친다.
+track: net
+title: 네트워크
+course: null null network
+chapters:
+  - id: basics
+    title: 01 기초
+  - id: l2
+    title: 02 L2
+  - id: l3
+    title: 03 L3
+  - id: l4
+    title: 04 L4
+lessons:
+  - slug: basics
+    chapter: basics
+    title: 컴퓨터 구조와 소켓
+    lectures: [1, 2]
+    layer: l7
+  - slug: internet-switch
+    chapter: basics
+    title: 인터넷과 스위치
+    lectures: [3]
+    layer: l2
+  - slug: l2
+    chapter: l2
+    title: L2에서 출발하기
+    lectures: [4]
+    layer: l2
+  - slug: lan-wan
+    chapter: l2
+    title: LAN, WAN, Broadcast
+    lectures: [5]
+    layer: l2
+  - slug: router-dns
+    chapter: l3
+    title: 인터넷 = Router + DNS
+    lectures: [6]
+    layer: l3
+  - slug: ipv4
+    chapter: l3
+    title: IPv4 주소 구조
+    lectures: [7]
+    layer: l3
+  - slug: packet
+    chapter: l3
+    title: 패킷과 계층별 데이터 단위
+    lectures: [8]
+    layer: l3
+  - slug: ip-deep
+    chapter: l3
+    title: IP 헤더, Loopback, East-West
+    lectures: [9]
+    layer: l3
+  - slug: router-dhcp
+    chapter: l3
+    title: 라우터, 단편화, DHCP
+    lectures: [10]
+    layer: l3
+  - slug: arp
+    chapter: l3
+    title: ARP, ARP spoofing, MITM
+    lectures: [11]
+    layer: l3
+  - slug: tcp-udp
+    chapter: l4
+    title: TCP와 UDP, 포트
+    lectures: [12]
+    layer: l4
+  - slug: tcp-state
+    chapter: l4
+    title: TCP 세션과 상태
+    lectures: [13]
+    layer: l4
+  - slug: tcp-abnormal
+    chapter: l4
+    title: TCP 연결의 정상·비정상 상황
+    lectures: [14]
+    layer: l4
+  - slug: connection-illusion
+    chapter: l4
+    title: 연결이라는 착각
+    lectures: [15]
+    layer: l4
+  - slug: tcp-failure
+    chapter: l4
+    title: TCP 장애 유형과 혼잡 대응 원리
+    lectures: [16]
+    layer: l4
+  - slug: tcp-io
+    chapter: l4
+    title: TCP 송수신 구조
+    lectures: [17]
+    layer: l4

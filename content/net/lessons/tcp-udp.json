@@ -1,0 +1,231 @@
+{
+ "slug": "tcp-udp",
+ "track": "net",
+ "chapter": "l4",
+ "title": "TCP와 UDP, 포트",
+ "layer": "l4",
+ "lectures": [
+  12
+ ],
+ "conceptIds": [
+  "net.tcp-udp"
+ ],
+ "source": {
+  "kind": "lecture-note",
+  "course": "null null network",
+  "files": [
+   "12강 TCP와 UDP 소개 및 Port 번호에 대한 깊은 이해.html"
+  ]
+ },
+ "public": true,
+ "createdAt": "2026-12-06",
+ "kicker": "네트워크 핵심: 이론부터 실무까지 (with AWS) · 12강",
+ "noteTitle": "TCP와 UDP 소개 및 Port 번호에 대한 깊은 이해",
+ "lede": "L4로 올라와 TCP와 UDP의 성격을 비교하고, 포트 번호가 무엇을 식별하는지를 직무별 관점과 소켓 구조로 짚는다. 소켓은 파일이고 프로세스가 여기에 IP와 포트를 묶어(bind) 입출력한다. 그 입출력은 기본적으로 버퍼를 거치므로, send를 두 번 했다고 패킷이 두 개 가는 것도, recv가 보낸 단위대로 받는 것도 아니다.",
+ "sections": [
+  {
+   "key": "1",
+   "num": "1",
+   "title": "L4와 TCP/IP라는 표기",
+   "kind": "body",
+   "lecture": 12,
+   "summary": "TCP/IP는 \"IP를 베이스 프로토콜로 쓰는 TCP\"를 한 줄로 적은 것이다. HTTP의 베이스는 보통 TCP/IP다",
+   "time": "[00:00]~[03:45]",
+   "html": "<div class=\"side\"><span class=\"chip t\">00:00–03:45</span><span class=\"chip s\">슬라이드 93~94</span></div>\n<p>드디어 L4다. 강사는 늘 구현(implementation) 관점에서 설명한다. OSI 7계층을 실제 컴퓨터에 대응시키면 대부분 L1~L2는 하드웨어, L3~L4는 커널, 그 위는 유저 모드다.</p>\n<ul>\n  <li>L2까지는 네트워크 액세스 계층으로, 물리적 특성으로 보는 것이 타당하다. IP(L3)부터 논리로 넘어가지만, 애플리케이션에 가깝게 그 성격을 대변하는 것은 L4 TCP다.</li>\n  <li><strong>TCP/IP</strong>라는 표기는 \"L4 TCP / L3 IP\"를 분수처럼 한 줄로 적은 것이다. TCP는 IP를 <strong>베이스 프로토콜</strong>로 쓴다고 말한다.</li>\n  <li>L7에서 가장 흔한 HTTP의 베이스 프로토콜을 물으면 특별한 이유가 없는 한 \"TCP/IP\"라고 답한다.</li>\n  <li>다만 HTTP 버전이 올라가며 UDP/IP를 베이스로 쓰는 경우도 생겼다. 지금은 HTTP/2를 많이 쓰고 HTTP/3도 있으니 HTTP는 따로 깊이 공부하라고 권했다.</li>\n</ul>\n<div class=\"box note\"><span class=\"label\">보충</span>HTTP/3는 UDP 위에서 동작하는 QUIC을 전송 계층으로 쓴다. 순서 보장, 재전송, 암호화는 QUIC이 맡는다.</div>\n<p>앞으로도 한동안은 TCP가 기본이므로 TCP의 작동 원리를 명확히 이해하는 것이 중요하다. L4의 대표 둘은 TCP와 UDP다.</p>",
+   "text": "00:00–03:45슬라이드 93~94 드디어 L4다. 강사는 늘 구현(implementation) 관점에서 설명한다. OSI 7계층을 실제 컴퓨터에 대응시키면 대부분 L1~L2는 하드웨어, L3~L4는 커널, 그 위는 유저 모드다. L2까지는 네트워크 액세스 계층으로, 물리적 특성으로 보는 것이 타당하다. IP(L3)부터 논리로 넘어가지만, 애플리케이션에 가깝게 그 성격을 대변하는 것은 L4 TCP다. TCP/IP라는 표기는 \"L4 TCP / L3 IP\"를 분수처럼 한 줄로 적은 것이다. TCP는 IP를 베이스 프로토콜로 쓴다고 말한다. L7에서 가장 흔한 HTTP의 베이스 프로토콜을 물으면 특별한 이유가 없는 한 \"TCP/IP\"라고 답한다. 다만 HTTP 버전이 올라가며 UDP/IP를 베이스로 쓰는 경우도 생겼다. 지금은 HTTP/2를 많이 쓰고 HTTP/3도 있으니 HTTP는 따로 깊이 공부하라고 권했다. 보충HTTP/3는 UDP 위에서 동작하는 QUIC을 전송 계층으로 쓴다. 순서 보장, 재전송, 암호화는 QUIC이 맡는다. 앞으로도 한동안은 TCP가 기본이므로 TCP의 작동 원리를 명확히 이해하는 것이 중요하다. L4의 대표 둘은 TCP와 UDP다."
+  },
+  {
+   "key": "2",
+   "num": "2",
+   "title": "TCP: 연결 지향 전송 제어",
+   "kind": "body",
+   "lecture": 12,
+   "summary": "연결 지향 전송 제어 프로토콜. 순서·유실을 일정 수준까지만 보장하고, 수신자 상황을 고려해 받을 수 있는 만큼만 보낸다",
+   "time": "[03:45]~[08:53]",
+   "html": "<div class=\"side\"><span class=\"chip t\">03:45–08:53</span><span class=\"chip s\">슬라이드 95</span></div>\n<p><strong>TCP</strong>(Transmission Control Protocol)는 <strong>연결 지향</strong>(connection-oriented) <strong>전송 제어</strong> 프로토콜이다. 무엇을 제어하나? 전송을 제어한다. UDP는 전송 제어를 전혀 하지 않는다.</p>\n<ul>\n  <li>데이터는 보낸 순서와 다르게 도착하거나 도중에 사라질(loss) 수 있다. TCP는 이것을 알아채고 <strong>일정 수준까지</strong> 보장한다. 유실되면 재전송(retransmission) 절차를 밟는다.</li>\n  <li>핵심은 \"일정 수준\"이다. 그 수준이 어디까지이고 왜 거기까지만 보장되는지를 알아야 한다.</li>\n  <li>강의에서는 순서 변경·유실·재전송이 일어나는 상황을 <strong>혼잡 상황</strong>이라 불렀고, 이를 다루는 혼잡 제어(congestion control) 체계가 TCP에 들어 있다고 했다.</li>\n</ul>\n<div class=\"box key\"><span class=\"label\">수신자 상황을 고려한다</span>TCP는 막 보내지 않는다. 받는 쪽이 받을 준비가 안 됐다고 판단되면 보내지 않는다. 그래서 \"느리다\"의 원인이 송신자가 늦게 보내서가 아니라, 수신자가 받을 준비가 안 되어 <strong>못 보내는</strong> 것일 수 있다. 느리게 오는 건지, 안 보내는 건지, 못 보내는 건지 구별해야 한다.</div>\n<div class=\"box note\"><span class=\"label\">보충</span>표준 용어로는 수신자 버퍼 상황에 맞추는 것을 <strong>흐름 제어</strong>(flow control, 헤더의 Window size로 알림), 네트워크 혼잡에 맞추는 것을 <strong>혼잡 제어</strong>(congestion control)라 구분한다. 강의의 \"수신자 상황 고려\"는 흐름 제어에 해당한다.</div>\n<h3>연결 = 가상 회선 = 순서번호 + 상태</h3>\n<ul>\n  <li>\"연결\"의 영어 원문은 <strong>virtual circuit</strong>(가상 회선)이다. 전선을 이어야 전구에 불이 들어오듯, TCP는 그 회선을 논리적으로 구현한다. 통신할 수 있는 상태가 된 논리적 세션을 연결이라 부른다.</li>\n  <li>연결은 결과적으로 <strong>순서번호</strong>(sequence number)로 구현된다. 순서번호는 보낸 세그먼트의 바이트 크기만큼 증가한다. 설명할 때는 편의상 1, 2, 3으로 쓴다.</li>\n  <li>연결에는 <strong>상태</strong>가 딸려 온다(연결 중, 연결 완료 등). 상태 변화가 정상인지 비정상인지 따져 대응하는 보안 기술이 <strong>Stateful Inspection</strong>(상태 기반 검사) 방화벽이다.</li>\n</ul>",
+   "text": "03:45–08:53슬라이드 95 TCP(Transmission Control Protocol)는 연결 지향(connection-oriented) 전송 제어 프로토콜이다. 무엇을 제어하나? 전송을 제어한다. UDP는 전송 제어를 전혀 하지 않는다. 데이터는 보낸 순서와 다르게 도착하거나 도중에 사라질(loss) 수 있다. TCP는 이것을 알아채고 일정 수준까지 보장한다. 유실되면 재전송(retransmission) 절차를 밟는다. 핵심은 \"일정 수준\"이다. 그 수준이 어디까지이고 왜 거기까지만 보장되는지를 알아야 한다. 강의에서는 순서 변경·유실·재전송이 일어나는 상황을 혼잡 상황이라 불렀고, 이를 다루는 혼잡 제어(congestion control) 체계가 TCP에 들어 있다고 했다. 수신자 상황을 고려한다TCP는 막 보내지 않는다. 받는 쪽이 받을 준비가 안 됐다고 판단되면 보내지 않는다. 그래서 \"느리다\"의 원인이 송신자가 늦게 보내서가 아니라, 수신자가 받을 준비가 안 되어 못 보내는 것일 수 있다. 느리게 오는 건지, 안 보내는 건지, 못 보내는 건지 구별해야 한다. 보충표준 용어로는 수신자 버퍼 상황에 맞추는 것을 흐름 제어(flow control, 헤더의 Window size로 알림), 네트워크 혼잡에 맞추는 것을 혼잡 제어(congestion control)라 구분한다. 강의의 \"수신자 상황 고려\"는 흐름 제어에 해당한다. 연결 = 가상 회선 = 순서번호 + 상태 \"연결\"의 영어 원문은 virtual circuit(가상 회선)이다. 전선을 이어야 전구에 불이 들어오듯, TCP는 그 회선을 논리적으로 구현한다. 통신할 수 있는 상태가 된 논리적 세션을 연결이라 부른다. 연결은 결과적으로 순서번호(sequence number)로 구현된다. 순서번호는 보낸 세그먼트의 바이트 크기만큼 증가한다. 설명할 때는 편의상 1, 2, 3으로 쓴다. 연결에는 상태가 딸려 온다(연결 중, 연결 완료 등). 상태 변화가 정상인지 비정상인지 따져 대응하는 보안 기술이 Stateful Inspection(상태 기반 검사) 방화벽이다."
+  },
+  {
+   "key": "3",
+   "num": "3",
+   "title": "UDP: 배려 없는 대신 빠르다",
+   "kind": "body",
+   "lecture": 12,
+   "summary": "전송 제어를 전혀 안 하는 대신 빠르다. 실시간 영상, 게임의 움직임 데이터처럼 조금 잃어도 되는 곳에 쓴다",
+   "time": "[08:53]~[13:36]",
+   "html": "<div class=\"side\"><span class=\"chip t\">08:53–13:36</span><span class=\"chip s\">슬라이드 97</span></div>\n<p><strong>UDP</strong>(User Datagram Protocol)는 <strong>비연결형</strong>이다. 송수신 과정의 장애(순서 변경, 데이터 유실)를 전혀 고려하지 않고, 수신 측이 받을 수 없는 상황이어도 무조건 보낸다.</p>\n<div class=\"cards\">\n  <div class=\"card\"><h5>TCP = \"배려남\"</h5><p>과하다 싶을 만큼 상대를 배려한다. 받을 준비를 확인하고, 잃어버린 것을 다시 보낸다. 그만큼 기다린다.</p></div>\n  <div class=\"card\"><h5>UDP = \"나쁜 남자\"</h5><p>그냥 보낸다. 못 받으면 네 탓. 고려와 대기(wait)라는 개념이 없으니 TCP보다 기본적으로 빠르다.</p></div>\n</div>\n<p>UDP가 유리한 곳은 <strong>멀티미디어 전송</strong>과 <strong>게임 서버</strong>다.</p>\n<ul>\n  <li><strong>IPTV·생중계</strong>: 야구 생중계 도중 데이터 한 조각이 빠졌다고 그 조각을 다시 찾아올 때까지 화면이 멈추는 것은 못 참는다. 잠깐 화면이 깨지거나(깍두기) 멈추더라도 실시간이 유지되는 쪽을 택한다.</li>\n  <li><strong>게임</strong>: 게임 서버는 보통 TCP와 UDP를 섞어 쓴다. 캐릭터 이동 데이터 10개 중 2개를 잃으면 순간이동하듯 툭툭 끊기지만, 영상처럼 일정 손실은 버리고 간다.</li>\n</ul>\n<div class=\"box key\"><span class=\"label\">TCP의 하향 평준화</span>이동 데이터를 TCP로 보정하려 들면, 접속자 중 느린 한 명 때문에 서버의 반응이 느려지고 전체 시스템이 하향 평준화될 수 있다. 실제로는 애플리케이션을 어떻게 구성하느냐에 달렸지만 기본 성질은 그렇다.</div>",
+   "text": "08:53–13:36슬라이드 97 UDP(User Datagram Protocol)는 비연결형이다. 송수신 과정의 장애(순서 변경, 데이터 유실)를 전혀 고려하지 않고, 수신 측이 받을 수 없는 상황이어도 무조건 보낸다. TCP = \"배려남\"과하다 싶을 만큼 상대를 배려한다. 받을 준비를 확인하고, 잃어버린 것을 다시 보낸다. 그만큼 기다린다. UDP = \"나쁜 남자\"그냥 보낸다. 못 받으면 네 탓. 고려와 대기(wait)라는 개념이 없으니 TCP보다 기본적으로 빠르다. UDP가 유리한 곳은 멀티미디어 전송과 게임 서버다. IPTV·생중계: 야구 생중계 도중 데이터 한 조각이 빠졌다고 그 조각을 다시 찾아올 때까지 화면이 멈추는 것은 못 참는다. 잠깐 화면이 깨지거나(깍두기) 멈추더라도 실시간이 유지되는 쪽을 택한다. 게임: 게임 서버는 보통 TCP와 UDP를 섞어 쓴다. 캐릭터 이동 데이터 10개 중 2개를 잃으면 순간이동하듯 툭툭 끊기지만, 영상처럼 일정 손실은 버리고 간다. TCP의 하향 평준화이동 데이터를 TCP로 보정하려 들면, 접속자 중 느린 한 명 때문에 서버의 반응이 느려지고 전체 시스템이 하향 평준화될 수 있다. 실제로는 애플리케이션을 어떻게 구성하느냐에 달렸지만 기본 성질은 그렇다."
+  },
+  {
+   "key": "4",
+   "num": "4",
+   "title": "포트 번호는 무엇의 식별자인가",
+   "kind": "body",
+   "lecture": 12,
+   "summary": "프로세스·서비스·인터페이스 중 무엇이라 답하느냐로 직무가 보인다. 엔드포인트 호스트에서는 프로세스 식별자다",
+   "time": "[14:47]~[21:32]",
+   "html": "<div class=\"side\"><span class=\"chip t\">14:47–21:32</span></div>\n<p>계층마다 가장 중요한 식별자가 있다.</p>\n<div class=\"units\">\n  <div class=\"unit l4\"><span class=\"lv\">L4</span><span class=\"nm\">포트 번호<small>무엇에 붙이는 번호인가? 이것이 이 절의 질문이다</small></span><span class=\"sz\">→ ?</span></div>\n  <div class=\"unit l3\"><span class=\"lv\">L3</span><span class=\"nm\">IP 주소<small>호스트에 부여한다</small></span><span class=\"sz\">→ Host</span></div>\n  <div class=\"unit l2\"><span class=\"lv\">L2</span><span class=\"nm\">MAC 주소<small>네트워크 인터페이스 카드에 부여한다</small></span><span class=\"sz\">→ NIC</span></div>\n</div>\n<p>\"포트 번호는 무엇에 대한 식별자인가?\"에 대한 답을 들으면 그 사람의 직무를 알 수 있다.</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>답</th><th>이렇게 답하는 사람</th><th>그렇게 보는 이유</th></tr></thead>\n<tbody>\n<tr><td><strong>프로세스</strong></td><td>개발자</td><td>엔드포인트 호스트 안만 본다. 소켓을 가진 프로세스를 가리킨다</td></tr>\n<tr><td><strong>서비스</strong></td><td>네트워크 인프라 관리자</td><td>방화벽에서 \"웹 서비스\"를 열려면 TCP 80, 8080, 443처럼 포트 여러 개를 열어야 한다. 포트를 서비스 단위로 묶어 본다</td></tr>\n<tr><td><strong>인터페이스</strong></td><td>네트워크와 하드웨어를 함께 다루는 사람(포설 작업자)</td><td>L2 스위치의 물리 포트에 선을 꽂고 1번, 2번 라벨을 붙인다. 이들에게 포트 번호는 인터페이스 번호다</td></tr>\n</tbody>\n</table>\n</div>\n<ul>\n  <li>LAN을 구축하는 공사를 <strong>포설 작업</strong>이라 한다. 안전모를 쓰고 사다리와 케이블 통을 든 분들께 포트 번호를 물으면 십중팔구 인터페이스 번호라고 답한다.</li>\n  <li>방화벽 예시: 인터넷 → 방화벽(IPS 등) → 라우터 → L2 → 웹 서버 구조에서 방화벽이 막으면 뒤로 데이터가 가지 않는다. 그래서 관리자에게 \"웹 서비스를 열어 달라\"고 요청하고, 관리자는 우리 회사의 HTTP에 해당하는 TCP 80, 8080, 443을 연다.</li>\n</ul>\n<div class=\"box key\"><span class=\"label\">결론</span>세 답 모두 자기 자리에서는 맞다. 엔드포인트 호스트까지 와서 보면 포트 번호는 <strong>프로세스 식별자</strong>다. 6절에서 소켓 구조로 그 이유를 본다.</div>",
+   "text": "14:47–21:32 계층마다 가장 중요한 식별자가 있다. L4포트 번호무엇에 붙이는 번호인가? 이것이 이 절의 질문이다→ ? L3IP 주소호스트에 부여한다→ Host L2MAC 주소네트워크 인터페이스 카드에 부여한다→ NIC \"포트 번호는 무엇에 대한 식별자인가?\"에 대한 답을 들으면 그 사람의 직무를 알 수 있다. 답이렇게 답하는 사람그렇게 보는 이유 프로세스개발자엔드포인트 호스트 안만 본다. 소켓을 가진 프로세스를 가리킨다 서비스네트워크 인프라 관리자방화벽에서 \"웹 서비스\"를 열려면 TCP 80, 8080, 443처럼 포트 여러 개를 열어야 한다. 포트를 서비스 단위로 묶어 본다 인터페이스네트워크와 하드웨어를 함께 다루는 사람(포설 작업자)L2 스위치의 물리 포트에 선을 꽂고 1번, 2번 라벨을 붙인다. 이들에게 포트 번호는 인터페이스 번호다 LAN을 구축하는 공사를 포설 작업이라 한다. 안전모를 쓰고 사다리와 케이블 통을 든 분들께 포트 번호를 물으면 십중팔구 인터페이스 번호라고 답한다. 방화벽 예시: 인터넷 → 방화벽(IPS 등) → 라우터 → L2 → 웹 서버 구조에서 방화벽이 막으면 뒤로 데이터가 가지 않는다. 그래서 관리자에게 \"웹 서비스를 열어 달라\"고 요청하고, 관리자는 우리 회사의 HTTP에 해당하는 TCP 80, 8080, 443을 연다. 결론세 답 모두 자기 자리에서는 맞다. 엔드포인트 호스트까지 와서 보면 포트 번호는 프로세스 식별자다. 6절에서 소켓 구조로 그 이유를 본다."
+  },
+  {
+   "key": "5",
+   "num": "5",
+   "title": "TCP·UDP 헤더와 플래그",
+   "kind": "body",
+   "lecture": 12,
+   "summary": "포트는 16비트. TCP는 일련번호와 플래그로 상태를 나타내 복잡하고, UDP 헤더는 네 칸뿐이다. 장애에서는 RST와 Window size가 중요하다",
+   "time": "[13:36]~[14:47], [21:32]~[24:48]",
+   "html": "<div class=\"side\"><span class=\"chip t\">21:32–24:48</span><span class=\"chip s\">슬라이드 99, 101, 103</span></div>\n<p>TCP는 전송 제어를 하므로 헤더가 복잡하다. 핵심은 <strong>일련번호 + 플래그(상태)</strong>다. UDP 헤더는 형식이라 할 것이 거의 없어서 TCP를 공부하고 나면 \"껌\"이다([13:36]~[14:47]).</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>헤더</th><th>필드</th><th>강의에서 강조한 점</th></tr></thead>\n<tbody>\n<tr><td>TCP</td><td>Source port / Destination port</td><td>각 16비트. L4에서 가장 중요한 정보</td></tr>\n<tr><td>TCP</td><td>Sequence number / Acknowledgement number</td><td>둘이 쌍을 이룬다. 동작은 다음 시간에</td></tr>\n<tr><td>TCP</td><td>플래그 8개</td><td>데이터 해석 방법과 상태를 여기서 결정한다</td></tr>\n<tr><td>TCP</td><td>Window size</td><td>RST와 함께 장애 대응에서 가장 중요하다</td></tr>\n<tr><td>TCP</td><td>Checksum, Urgent pointer, Options</td><td>나머지는 \"고만고만\"</td></tr>\n<tr><td>UDP</td><td>Source port, Destination port, Length, Checksum</td><td>포트 번호가 제일 중요하고 나머지는 분석용 정보뿐</td></tr>\n</tbody>\n</table>\n</div>\n<p>포트 번호는 16비트이므로 2<sup>16</sup>가지 값, 0~65,535를 표현한다. 강의에서는 모두 0인 값과 모두 1인 값(0과 65,535)은 쓰지 않고 1~65,534를 쓴다고 했다.</p>\n<div class=\"box check\"><span class=\"label\">확인 필요</span>강의에서는 2<sup>16</sup>을 \"용량으로 64킬로바이트\"라고 했고([21:44]~[21:56]), 0과 65,535를 모두 쓰지 않는다고 했다([22:20]~[22:43]). 2<sup>16</sup> = 65,536은 번호의 <strong>개수</strong>이고 바이트 용량이 아니다. 또 포트 0은 예약 번호(bind할 때 0을 주면 OS가 빈 포트를 골라 준다)라 쓰지 않지만, 65,535는 사용할 수 있는 포트 번호다.</div>\n\n<h3>TCP 플래그 (슬라이드 101)</h3>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>분류</th><th>플래그</th><th>강의 설명</th></tr></thead>\n<tbody>\n<tr><td>혼잡 제어 관련</td><td class=\"mono\">CWR, ECE</td><td>혼잡 제어를 어떻게 가져가느냐와 관련</td></tr>\n<tr><td>세션 제어</td><td class=\"mono\">RST, SYN, FIN, ACK</td><td>RST·SYN·FIN 셋은 연결과 직결된다. ACK도 세션 관리와 관련</td></tr>\n<tr><td>데이터 처리</td><td class=\"mono\">PSH, URG</td><td>버퍼링과 관련. PSH는 7절에서 자세히</td></tr>\n</tbody>\n</table>\n</div>\n<ul>\n  <li>혼잡 제어 로직에는 단일 표준 구현이 없다. TCP 스펙은 있지만 구현이 정말 많다(예: Compound TCP).</li>\n</ul>\n<div class=\"box note\"><span class=\"label\">보충</span>Compound TCP는 Windows가 써 온 혼잡 제어 알고리즘이고, 리눅스의 기본값은 CUBIC이다. 같은 TCP라도 OS마다 혼잡 상황에서 속도를 줄이고 늘리는 방식이 다르다.</div>",
+   "text": "21:32–24:48슬라이드 99, 101, 103 TCP는 전송 제어를 하므로 헤더가 복잡하다. 핵심은 일련번호 + 플래그(상태)다. UDP 헤더는 형식이라 할 것이 거의 없어서 TCP를 공부하고 나면 \"껌\"이다([13:36]~[14:47]). 헤더필드강의에서 강조한 점 TCPSource port / Destination port각 16비트. L4에서 가장 중요한 정보 TCPSequence number / Acknowledgement number둘이 쌍을 이룬다. 동작은 다음 시간에 TCP플래그 8개데이터 해석 방법과 상태를 여기서 결정한다 TCPWindow sizeRST와 함께 장애 대응에서 가장 중요하다 TCPChecksum, Urgent pointer, Options나머지는 \"고만고만\" UDPSource port, Destination port, Length, Checksum포트 번호가 제일 중요하고 나머지는 분석용 정보뿐 포트 번호는 16비트이므로 216가지 값, 0~65,535를 표현한다. 강의에서는 모두 0인 값과 모두 1인 값(0과 65,535)은 쓰지 않고 1~65,534를 쓴다고 했다. 확인 필요강의에서는 216을 \"용량으로 64킬로바이트\"라고 했고([21:44]~[21:56]), 0과 65,535를 모두 쓰지 않는다고 했다([22:20]~[22:43]). 216 = 65,536은 번호의 개수이고 바이트 용량이 아니다. 또 포트 0은 예약 번호(bind할 때 0을 주면 OS가 빈 포트를 골라 준다)라 쓰지 않지만, 65,535는 사용할 수 있는 포트 번호다. TCP 플래그 (슬라이드 101) 분류플래그강의 설명 혼잡 제어 관련CWR, ECE혼잡 제어를 어떻게 가져가느냐와 관련 세션 제어RST, SYN, FIN, ACKRST·SYN·FIN 셋은 연결과 직결된다. ACK도 세션 관리와 관련 데이터 처리PSH, URG버퍼링과 관련. PSH는 7절에서 자세히 혼잡 제어 로직에는 단일 표준 구현이 없다. TCP 스펙은 있지만 구현이 정말 많다(예: Compound TCP). 보충Compound TCP는 Windows가 써 온 혼잡 제어 알고리즘이고, 리눅스의 기본값은 CUBIC이다. 같은 TCP라도 OS마다 혼잡 상황에서 속도를 줄이고 늘리는 방식이 다르다."
+  },
+  {
+   "key": "6",
+   "num": "6",
+   "title": "소켓, bind, 그리고 포트",
+   "kind": "body",
+   "lecture": 12,
+   "summary": "소켓은 TCP를 추상화한 파일(대상체), 프로세스는 행위 주체. IP와 포트를 소켓에 묶는 것이 bind다",
+   "time": "[24:48]~[30:25]",
+   "html": "<div class=\"side\"><span class=\"chip t\">24:48–30:25</span><span class=\"chip s\">슬라이드 100</span></div>\n<p>포트 번호는 어디에 붙나? TCP를 추상화한 파일, 즉 <strong>소켓</strong>에 붙는다.</p>\n\n<figure class=\"diagram\">\n<svg viewBox=\"0 0 900 360\" role=\"img\" aria-label=\"프로세스가 소켓 파일에 IP와 포트를 bind하고 send와 recv로 입출력하며, 소켓 아래로 TCP, IP, Driver, NIC를 거쳐 원격 서버로 연결되는 구조\">\n  <defs>\n    <marker id=\"a6-send\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"d-send-fill\"></path></marker>\n    <marker id=\"a6-recv\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"d-recv-fill\"></path></marker>\n    <marker id=\"a6-muted\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"d-muted-fill\"></path></marker>\n  </defs>\n  <!-- 경계 -->\n  <line x1=\"40\" y1=\"150\" x2=\"620\" y2=\"150\" class=\"d-boundary\"></line>\n  <text x=\"34\" y=\"144\" class=\"d-tiny\" text-anchor=\"end\">User</text>\n  <text x=\"34\" y=\"164\" class=\"d-tiny\" text-anchor=\"end\">Kernel</text>\n  <line x1=\"40\" y1=\"282\" x2=\"620\" y2=\"282\" class=\"d-boundary\"></line>\n  <text x=\"34\" y=\"276\" class=\"d-tiny\" text-anchor=\"end\">S/W</text>\n  <text x=\"34\" y=\"296\" class=\"d-tiny\" text-anchor=\"end\">H/W</text>\n  <!-- 프로세스 -->\n  <rect x=\"60\" y=\"40\" width=\"190\" height=\"64\" rx=\"8\" class=\"d-box\"></rect>\n  <text x=\"155\" y=\"66\" class=\"d-label\" text-anchor=\"middle\">프로세스</text>\n  <text x=\"155\" y=\"88\" class=\"d-small\" text-anchor=\"middle\">행위 주체 · 소켓의 소유자</text>\n  <!-- 입출력 화살표 -->\n  <line x1=\"250\" y1=\"62\" x2=\"372\" y2=\"118\" class=\"d-send-line\" marker-end=\"url(#a6-send)\"></line>\n  <line x1=\"372\" y1=\"140\" x2=\"252\" y2=\"92\" class=\"d-recv-line\" marker-end=\"url(#a6-recv)\"></line>\n  <text x=\"300\" y=\"58\" class=\"d-small\" text-anchor=\"middle\">write = send</text>\n  <text x=\"290\" y=\"140\" class=\"d-small\" text-anchor=\"middle\">read = recv</text>\n  <!-- 소켓 -->\n  <circle cx=\"400\" cy=\"150\" r=\"22\" class=\"d-socket\"></circle>\n  <text x=\"400\" y=\"104\" class=\"d-label\" text-anchor=\"middle\">소켓</text>\n  <text x=\"430\" y=\"196\" class=\"d-small\" text-anchor=\"start\">파일 · 대상체</text>\n  <!-- bind -->\n  <rect x=\"460\" y=\"40\" width=\"200\" height=\"74\" rx=\"8\" class=\"d-note\"></rect>\n  <text x=\"560\" y=\"64\" class=\"d-label\" text-anchor=\"middle\">bind: 부가 정보를 묶음</text>\n  <text x=\"560\" y=\"86\" class=\"d-mono-tiny d-small\" text-anchor=\"middle\">IP 1.1.1.1 · Port 3000</text>\n  <text x=\"560\" y=\"104\" class=\"d-tiny\" text-anchor=\"middle\">상대: 2.2.2.2 · 80</text>\n  <path d=\"M460,100 C440,118 432,128 420,136\" class=\"d-muted-line\" marker-end=\"url(#a6-muted)\"></path>\n  <!-- 커널 스택 -->\n  <rect x=\"340\" y=\"214\" width=\"120\" height=\"26\" rx=\"5\" class=\"d-box\"></rect>\n  <text x=\"400\" y=\"232\" class=\"d-label\" text-anchor=\"middle\">TCP</text>\n  <rect x=\"340\" y=\"244\" width=\"120\" height=\"26\" rx=\"5\" class=\"d-box\"></rect>\n  <text x=\"400\" y=\"262\" class=\"d-label\" text-anchor=\"middle\">IP</text>\n  <line x1=\"400\" y1=\"172\" x2=\"400\" y2=\"212\" class=\"d-muted-line\" marker-end=\"url(#a6-muted)\"></line>\n  <rect x=\"340\" y=\"296\" width=\"120\" height=\"28\" rx=\"5\" class=\"d-box d-nic\"></rect>\n  <text x=\"400\" y=\"315\" class=\"d-label\" text-anchor=\"middle\">Driver · NIC</text>\n  <!-- 원격 -->\n  <line x1=\"460\" y1=\"310\" x2=\"700\" y2=\"310\" class=\"d-net\"></line>\n  <rect x=\"700\" y=\"280\" width=\"170\" height=\"60\" rx=\"8\" class=\"d-box\"></rect>\n  <text x=\"785\" y=\"304\" class=\"d-label\" text-anchor=\"middle\">원격 서버</text>\n  <text x=\"785\" y=\"324\" class=\"d-small d-mono-tiny\" text-anchor=\"middle\">2.2.2.2 : 80</text>\n  <text x=\"580\" y=\"300\" class=\"d-tiny\" text-anchor=\"middle\">L2 → R → 방화벽 → 인터넷</text>\n  <!-- 결론 -->\n  <text x=\"700\" y=\"180\" class=\"d-small\" text-anchor=\"middle\">소켓의 주인은 프로세스</text>\n  <text x=\"700\" y=\"200\" class=\"d-small\" text-anchor=\"middle\">→ 엔드포인트에서 포트 =</text>\n  <text x=\"700\" y=\"220\" class=\"d-label\" text-anchor=\"middle\">프로세스 식별자</text>\n</svg>\n<figcaption><b>그림 6-1 소켓과 bind</b> · 슬라이드 100 그림을 다시 그렸다. 프로세스(주체)가 소켓(대상체)에 읽고 쓰며, 통신에 필요한 IP와 포트를 소켓에 묶어 두는 일이 bind다</figcaption>\n</figure>\n\n<ol class=\"steps\">\n  <li>OS는 포트 번호로 1~65,534(강의 기준)를 쓸 수 있다고 알고 있다. 프로세스가 소켓을 생성(개방)한다.</li>\n  <li>소켓의 본질은 <strong>파일</strong>이다. 프로세스는 <strong>행위 주체</strong>, 소켓은 <strong>대상체</strong>다.</li>\n  <li>주체가 대상체에 하는 일은 입출력(I/O), 즉 읽기와 쓰기다. 입출력에는 형식이 있고, 네트워크에서는 그 형식을 <strong>프로토콜</strong>이라 부른다.</li>\n  <li>소켓이니 write는 <strong>send</strong>, read는 <strong>recv</strong>(receive)다.</li>\n  <li>입출력을 하려면 상대와 연결되거나 논리적 세션이 구성되어야 하고, 그러려면 <strong>포트 번호와 IP 주소</strong>가 필요하다. 이 부가 정보(+α)를 파일에 붙여 묶는 것을 <strong>bind</strong>라 한다. 소켓 프로그래밍에는 실제로 <code>bind()</code> 함수가 있다.</li>\n</ol>\n<div class=\"box key\"><span class=\"label\">외울 것</span>소켓 = 파일 + (IP, 포트). 소켓의 소유자는 프로세스이므로, 엔드포인트에서 포트 번호는 프로세스 식별자다. 이 그림을 알아야 나중에 <strong>장애 대응</strong>을 이야기할 수 있다.</div>",
+   "text": "24:48–30:25슬라이드 100 포트 번호는 어디에 붙나? TCP를 추상화한 파일, 즉 소켓에 붙는다. User Kernel S/W H/W 프로세스 행위 주체 · 소켓의 소유자 write = send read = recv 소켓 파일 · 대상체 bind: 부가 정보를 묶음 IP 1.1.1.1 · Port 3000 상대: 2.2.2.2 · 80 TCP IP Driver · NIC 원격 서버 2.2.2.2 : 80 L2 → R → 방화벽 → 인터넷 소켓의 주인은 프로세스 → 엔드포인트에서 포트 = 프로세스 식별자 그림 6-1 소켓과 bind · 슬라이드 100 그림을 다시 그렸다. 프로세스(주체)가 소켓(대상체)에 읽고 쓰며, 통신에 필요한 IP와 포트를 소켓에 묶어 두는 일이 bind다 OS는 포트 번호로 1~65,534(강의 기준)를 쓸 수 있다고 알고 있다. 프로세스가 소켓을 생성(개방)한다. 소켓의 본질은 파일이다. 프로세스는 행위 주체, 소켓은 대상체다. 주체가 대상체에 하는 일은 입출력(I/O), 즉 읽기와 쓰기다. 입출력에는 형식이 있고, 네트워크에서는 그 형식을 프로토콜이라 부른다. 소켓이니 write는 send, read는 recv(receive)다. 입출력을 하려면 상대와 연결되거나 논리적 세션이 구성되어야 하고, 그러려면 포트 번호와 IP 주소가 필요하다. 이 부가 정보(+α)를 파일에 붙여 묶는 것을 bind라 한다. 소켓 프로그래밍에는 실제로 bind() 함수가 있다. 외울 것소켓 = 파일 + (IP, 포트). 소켓의 소유자는 프로세스이므로, 엔드포인트에서 포트 번호는 프로세스 식별자다. 이 그림을 알아야 나중에 장애 대응을 이야기할 수 있다."
+  },
+  {
+   "key": "7",
+   "num": "7",
+   "title": "Buffered I/O와 PSH",
+   "kind": "body",
+   "lecture": 12,
+   "summary": "버퍼를 쓰면 응답성은 떨어지고 효율은 오른다. PSH는 \"버퍼링하지 말고 바로 보내라\"는 뜻으로 설명했다",
+   "time": "[30:25]~[40:54]",
+   "html": "<div class=\"side\"><span class=\"chip t\">30:25–40:54</span><span class=\"chip s\">슬라이드 101~102</span></div>\n<p>PSH 플래그를 이해하려면 파일 입출력 원리 중 <strong>Buffered I/O</strong>를 알아야 한다. 소켓도 본질이 파일이므로 똑같이 버퍼를 쓴다. 버퍼는 대부분 메모리로 구현하며, 데이터를 메모리에 모아 제어한 뒤 입출력한다.</p>\n<div class=\"cards\">\n  <div class=\"card\"><h5>응답성(반응 속도)</h5><p>떨어진다. 모아서 보내니 당연하다.</p></div>\n  <div class=\"card\"><h5>효율</h5><p>올라간다. 그래서 기본값이 Buffered I/O다.</p></div>\n</div>\n\n<h3>버퍼에 세그먼트가 쌓이는 과정</h3>\n<p>PC(<code>1.1.1.1</code>)의 프로세스가 포트 3000번 소켓으로 서버(<code>2.2.2.2</code>:80)에 데이터를 write한다고 하자.</p>\n<ol class=\"steps\">\n  <li>애플리케이션은 \"이 데이터 전체를 보내라\"(send)고 한다.</li>\n  <li>네트워크의 최대 크기는 MTU로 제한되므로, TCP는 <strong>MSS</strong>(Maximum Segment Size) 단위로 잘라 세그먼트 1, 2, 3, 4를 만든다.</li>\n  <li>세그먼트가 송신 버퍼에 1, 2, 3 순서로 쌓인다. 아직 여유 공간이 있다.</li>\n  <li>어떤 기준이 충족되면 4번이 오기 전이라도 쌓인 것들을 네트워크로 내려보낸다.</li>\n</ol>\n<p>강의에서 설명한 <strong>PSH</strong>(Push)의 의미는 \"이 버퍼링을 하지 말고 바로 보내라\"다. 버퍼 크기에는 표준이 없고 OS마다, 구현마다 다르다.</p>\n\n<h3>1바이트를 보내려고 40바이트 헤더를 붙이는 일</h3>\n<div class=\"pkt\" role=\"img\" aria-label=\"IP 헤더 20바이트, TCP 헤더 20바이트, 데이터 1바이트인 패킷\">\n  <div class=\"pkt-row\" style=\"grid-template-columns: 4fr 4fr 1.2fr\">\n    <div class=\"pkt-cell c-l3\">IP 헤더<small>20 바이트</small></div>\n    <div class=\"pkt-cell c-l4\">TCP 헤더<small>20 바이트</small></div>\n    <div class=\"pkt-cell c-data\">l<small>1 B</small></div>\n  </div>\n</div>\n<p>영문 소문자 <code>l</code> 한 글자(1바이트)를 보내려고 헤더 40바이트를 붙인다. 100원짜리 물건을 배송비 3,000원 내고 사는 꼴이라 매우 비효율적이다. 그래도 어쩔 수 없이 이렇게 동작해야 할 때가 있다.</p>\n<ul>\n  <li><strong>터미널</strong>: PuTTY로 AWS EC2(리눅스)에 접속해 글자를 치면, 키를 누르는 순간 화면에 찍히는 것이 아니라 그 글자가 서버에 갔다가 응답이 와야 찍힌다. <code>ls -al</code>을 치면 글자마다 패킷이 나가고 응답이 온다(요즘은 보정을 하겠지만 옛날에는 그랬다).</li>\n  <li>OS는 효율을 위해 버퍼에 여유가 있으면 바로 보내지 않고 <strong>기다린다</strong>(wait). 광역 버스가 종점에서 사람이 더 탈 때까지 잠깐 기다렸다 출발하는 것과 같다. 먼저 탄 사람은 답답하지만 여럿이 함께 가야 효율이 오른다.</li>\n  <li>버퍼를 채우는 것이 기본이고, 버퍼를 거치지 말고 바로 보내라는 것이 푸시다. 이 \"기다림\"이 매우 중요하다.</li>\n</ul>\n<div class=\"box check\"><span class=\"label\">확인 필요</span>강의는 PSH를 \"버퍼링하지 말라는 지시\"로 설명했다. 실제로 작은 데이터를 모아 보내는 송신 측 동작은 Nagle 알고리즘(RFC 896)이고, 애플리케이션은 소켓 옵션 <code>TCP_NODELAY</code>로 이를 끈다. PSH 플래그는 보내는 TCP가 세그먼트에 붙여 \"받은 데이터를 애플리케이션에 바로 넘기라\"고 수신 측에 알리는 표시이며, 일반 소켓 API로는 직접 켜고 끄지 않는다.</div>",
+   "text": "30:25–40:54슬라이드 101~102 PSH 플래그를 이해하려면 파일 입출력 원리 중 Buffered I/O를 알아야 한다. 소켓도 본질이 파일이므로 똑같이 버퍼를 쓴다. 버퍼는 대부분 메모리로 구현하며, 데이터를 메모리에 모아 제어한 뒤 입출력한다. 응답성(반응 속도)떨어진다. 모아서 보내니 당연하다. 효율올라간다. 그래서 기본값이 Buffered I/O다. 버퍼에 세그먼트가 쌓이는 과정 PC(1.1.1.1)의 프로세스가 포트 3000번 소켓으로 서버(2.2.2.2:80)에 데이터를 write한다고 하자. 애플리케이션은 \"이 데이터 전체를 보내라\"(send)고 한다. 네트워크의 최대 크기는 MTU로 제한되므로, TCP는 MSS(Maximum Segment Size) 단위로 잘라 세그먼트 1, 2, 3, 4를 만든다. 세그먼트가 송신 버퍼에 1, 2, 3 순서로 쌓인다. 아직 여유 공간이 있다. 어떤 기준이 충족되면 4번이 오기 전이라도 쌓인 것들을 네트워크로 내려보낸다. 강의에서 설명한 PSH(Push)의 의미는 \"이 버퍼링을 하지 말고 바로 보내라\"다. 버퍼 크기에는 표준이 없고 OS마다, 구현마다 다르다. 1바이트를 보내려고 40바이트 헤더를 붙이는 일 IP 헤더20 바이트 TCP 헤더20 바이트 l1 B 영문 소문자 l 한 글자(1바이트)를 보내려고 헤더 40바이트를 붙인다. 100원짜리 물건을 배송비 3,000원 내고 사는 꼴이라 매우 비효율적이다. 그래도 어쩔 수 없이 이렇게 동작해야 할 때가 있다. 터미널: PuTTY로 AWS EC2(리눅스)에 접속해 글자를 치면, 키를 누르는 순간 화면에 찍히는 것이 아니라 그 글자가 서버에 갔다가 응답이 와야 찍힌다. ls -al을 치면 글자마다 패킷이 나가고 응답이 온다(요즘은 보정을 하겠지만 옛날에는 그랬다). OS는 효율을 위해 버퍼에 여유가 있으면 바로 보내지 않고 기다린다(wait). 광역 버스가 종점에서 사람이 더 탈 때까지 잠깐 기다렸다 출발하는 것과 같다. 먼저 탄 사람은 답답하지만 여럿이 함께 가야 효율이 오른다. 버퍼를 채우는 것이 기본이고, 버퍼를 거치지 말고 바로 보내라는 것이 푸시다. 이 \"기다림\"이 매우 중요하다. 확인 필요강의는 PSH를 \"버퍼링하지 말라는 지시\"로 설명했다. 실제로 작은 데이터를 모아 보내는 송신 측 동작은 Nagle 알고리즘(RFC 896)이고, 애플리케이션은 소켓 옵션 TCP_NODELAY로 이를 끈다. PSH 플래그는 보내는 TCP가 세그먼트에 붙여 \"받은 데이터를 애플리케이션에 바로 넘기라\"고 수신 측에 알리는 표시이며, 일반 소켓 API로는 직접 켜고 끄지 않는다."
+  },
+  {
+   "key": "8",
+   "num": "8",
+   "title": "send와 recv에 대한 착각",
+   "kind": "body",
+   "lecture": 12,
+   "summary": "send 두 번이 패킷 한 개가 될 수 있고, recv(100)은 스트림에서 100바이트까지 끊어오는 것이다",
+   "time": "[40:54]~[50:44]",
+   "html": "<div class=\"side\"><span class=\"chip t\">40:54–50:44</span></div>\n<p>강사가 말한 \"소켓 프로그래밍의 비극\"이다. 에코 서버·클라이언트를 띄워 \"Hello\"를 보내고 그대로 돌아오면 잘 된다고 믿는다. 그러다 다음과 같은 착각이 생긴다.</p>\n<p>질문: <code>send(10)</code>, <code>send(100)</code> 두 줄을 실행하면 패킷은 몇 개 갈까? 답: <strong>설정에 따라 다르다.</strong></p>\n<ul>\n  <li>버퍼링을 하지 않게 설정했다면 2개.</li>\n  <li>아무것도 안 했다면 기본값은 Buffered I/O다. 두 send가 간발의 차이로 오면 TCP는 버퍼에 모았다가 <strong>110바이트 한 개</strong>로 보낼 수 있다. 받는 쪽은 그냥 110바이트가 왔다고 본다.</li>\n</ul>\n\n<figure class=\"diagram\">\n<svg viewBox=\"0 0 900 300\" role=\"img\" aria-label=\"send 10과 send 100이 송신 버퍼에서 하나로 묶여 110바이트로 전송되고, 수신 측에서는 recv 100이 100바이트를, 다음 recv가 나머지 10바이트를 끊어오는 흐름\">\n  <defs>\n    <marker id=\"a8-send\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"d-send-fill\"></path></marker>\n    <marker id=\"a8-recv\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"d-recv-fill\"></path></marker>\n  </defs>\n  <text x=\"120\" y=\"30\" class=\"d-host\" text-anchor=\"middle\">송신 애플리케이션</text>\n  <text x=\"450\" y=\"30\" class=\"d-host\" text-anchor=\"middle\">OS의 TCP</text>\n  <text x=\"780\" y=\"30\" class=\"d-host\" text-anchor=\"middle\">수신 애플리케이션</text>\n  <!-- send 호출 -->\n  <rect x=\"50\" y=\"60\" width=\"140\" height=\"36\" rx=\"6\" class=\"d-box\"></rect>\n  <text x=\"120\" y=\"83\" class=\"d-mono\" text-anchor=\"middle\" fill=\"currentColor\">① send(10)</text>\n  <rect x=\"50\" y=\"110\" width=\"140\" height=\"36\" rx=\"6\" class=\"d-box\"></rect>\n  <text x=\"120\" y=\"133\" class=\"d-mono\" text-anchor=\"middle\" fill=\"currentColor\">② send(100)</text>\n  <line x1=\"192\" y1=\"78\" x2=\"268\" y2=\"100\" class=\"d-send-line\" marker-end=\"url(#a8-send)\"></line>\n  <line x1=\"192\" y1=\"128\" x2=\"268\" y2=\"112\" class=\"d-send-line\" marker-end=\"url(#a8-send)\"></line>\n  <!-- 송신 버퍼 -->\n  <rect x=\"272\" y=\"84\" width=\"40\" height=\"40\" rx=\"4\" class=\"d-note\"></rect>\n  <text x=\"292\" y=\"109\" class=\"d-small\" text-anchor=\"middle\">10</text>\n  <rect x=\"314\" y=\"84\" width=\"96\" height=\"40\" rx=\"4\" class=\"d-note\"></rect>\n  <text x=\"362\" y=\"109\" class=\"d-small\" text-anchor=\"middle\">100</text>\n  <text x=\"340\" y=\"146\" class=\"d-tiny\" text-anchor=\"middle\">송신 버퍼 (Buffered I/O)</text>\n  <!-- 패킷 -->\n  <line x1=\"412\" y1=\"104\" x2=\"520\" y2=\"104\" class=\"d-send-line\" marker-end=\"url(#a8-send)\"></line>\n  <rect x=\"524\" y=\"84\" width=\"96\" height=\"40\" rx=\"6\" class=\"d-box\"></rect>\n  <text x=\"572\" y=\"109\" class=\"d-label\" text-anchor=\"middle\">110 B</text>\n  <text x=\"582\" y=\"156\" class=\"d-tiny\" text-anchor=\"start\">패킷 1개로 갈 수 있음</text>\n  <!-- 수신 스트림 -->\n  <line x1=\"572\" y1=\"126\" x2=\"572\" y2=\"188\" class=\"d-recv-line\" marker-end=\"url(#a8-recv)\"></line>\n  <rect x=\"440\" y=\"192\" width=\"270\" height=\"40\" rx=\"4\" class=\"d-note\"></rect>\n  <text x=\"575\" y=\"217\" class=\"d-small\" text-anchor=\"middle\">수신 버퍼: 110바이트 스트림 (경계 없음)</text>\n  <!-- recv 호출 -->\n  <rect x=\"740\" y=\"170\" width=\"140\" height=\"36\" rx=\"6\" class=\"d-box\"></rect>\n  <text x=\"810\" y=\"193\" class=\"d-mono\" text-anchor=\"middle\" fill=\"currentColor\">recv(100)</text>\n  <text x=\"810\" y=\"222\" class=\"d-tiny\" text-anchor=\"middle\">→ 100 반환</text>\n  <rect x=\"740\" y=\"236\" width=\"140\" height=\"36\" rx=\"6\" class=\"d-box\"></rect>\n  <text x=\"810\" y=\"259\" class=\"d-mono\" text-anchor=\"middle\" fill=\"currentColor\">recv(100)</text>\n  <text x=\"810\" y=\"288\" class=\"d-tiny\" text-anchor=\"middle\">→ 10 반환</text>\n  <line x1=\"712\" y1=\"206\" x2=\"738\" y2=\"190\" class=\"d-recv-line\" marker-end=\"url(#a8-recv)\"></line>\n  <line x1=\"712\" y1=\"222\" x2=\"738\" y2=\"252\" class=\"d-recv-line\" marker-end=\"url(#a8-recv)\"></line>\n  <text x=\"120\" y=\"190\" class=\"d-small\" text-anchor=\"middle\">\"10, 100으로 잘라 보냈으니</text>\n  <text x=\"120\" y=\"210\" class=\"d-small\" text-anchor=\"middle\">받을 때도 둘로 오겠지\"</text>\n  <text x=\"120\" y=\"236\" class=\"d-label\" text-anchor=\"middle\">← 틀린 기대</text>\n</svg>\n<figcaption><b>그림 8-1 send 경계는 수신 측에 남지 않는다</b> · 실제 전송은 애플리케이션이 아니라 OS가 한다. 수신 측의 recv(N)은 쌓인 스트림에서 최대 N바이트를 끊어온다</figcaption>\n</figure>\n\n<ul>\n  <li>흔한 착각: \"send를 했으니 서버에 갔겠군. 받을 버퍼는 넉넉하게 recv(100)으로 두면 10이 와서 여유 있게 차겠지.\"</li>\n  <li>소켓 입출력은 <strong>스트림</strong>이다. 데이터를 수신하는 것은 OS이고, <code>recv(100)</code>은 OS가 받아 둔 스트림 중 <strong>100바이트만큼 끊어오라</strong>는 뜻이다.</li>\n  <li>네트워크로 날아갈 때 패킷이 몇 개가 될지는 OS의 TCP/IP 구현에 달렸다. \"두 번 잘라 보냈는데 왜 한 번에 묶여 오지?\"라고 물으면, 자른 것은 애플리케이션이고 실제 전송은 OS가 한다.</li>\n  <li>10MB를 send 한 번으로 보내는 경우와 비교해 보면, 송신 측의 호출 단위와 실제 패킷 단위가 전혀 다르다는 것이 분명해진다.</li>\n</ul>\n<div class=\"box key\"><span class=\"label\">외울 것</span>recv는 <strong>끊어오는 함수</strong>다. 기본 설정에서 OS는 효율을 위해 Buffered I/O로 묶어 보낸다. 이 사실을 잊지 않는다.</div>\n<div class=\"box check\"><span class=\"label\">확인 필요</span>send(10), send(100)이 실제로 한 패킷이 될지는 Nagle 알고리즘과 ACK 타이밍에 따라 다르다. Nagle은 확인 응답을 기다리는 데이터가 없으면 첫 send를 바로 보내므로, 10바이트가 먼저 나가고 100바이트는 ACK 뒤에 따로 나갈 수도 있다. 어느 경우든 확실한 점은 같다. 수신 측은 send 경계를 알 수 없고, recv의 반환값만 믿어야 한다.</div>\n\n<p class=\"muted\">[50:44] 혼잡 상황은 장애 이야기 때 다루기로 하고, 세션(연결) 개념으로 넘어가기 전에 이 부분을 마무리했다.</p>",
+   "text": "40:54–50:44 강사가 말한 \"소켓 프로그래밍의 비극\"이다. 에코 서버·클라이언트를 띄워 \"Hello\"를 보내고 그대로 돌아오면 잘 된다고 믿는다. 그러다 다음과 같은 착각이 생긴다. 질문: send(10), send(100) 두 줄을 실행하면 패킷은 몇 개 갈까? 답: 설정에 따라 다르다. 버퍼링을 하지 않게 설정했다면 2개. 아무것도 안 했다면 기본값은 Buffered I/O다. 두 send가 간발의 차이로 오면 TCP는 버퍼에 모았다가 110바이트 한 개로 보낼 수 있다. 받는 쪽은 그냥 110바이트가 왔다고 본다. 송신 애플리케이션 OS의 TCP 수신 애플리케이션 ① send(10) ② send(100) 10 100 송신 버퍼 (Buffered I/O) 110 B 패킷 1개로 갈 수 있음 수신 버퍼: 110바이트 스트림 (경계 없음) recv(100) → 100 반환 recv(100) → 10 반환 \"10, 100으로 잘라 보냈으니 받을 때도 둘로 오겠지\" ← 틀린 기대 그림 8-1 send 경계는 수신 측에 남지 않는다 · 실제 전송은 애플리케이션이 아니라 OS가 한다. 수신 측의 recv(N)은 쌓인 스트림에서 최대 N바이트를 끊어온다 흔한 착각: \"send를 했으니 서버에 갔겠군. 받을 버퍼는 넉넉하게 recv(100)으로 두면 10이 와서 여유 있게 차겠지.\" 소켓 입출력은 스트림이다. 데이터를 수신하는 것은 OS이고, recv(100)은 OS가 받아 둔 스트림 중 100바이트만큼 끊어오라는 뜻이다. 네트워크로 날아갈 때 패킷이 몇 개가 될지는 OS의 TCP/IP 구현에 달렸다. \"두 번 잘라 보냈는데 왜 한 번에 묶여 오지?\"라고 물으면, 자른 것은 애플리케이션이고 실제 전송은 OS가 한다. 10MB를 send 한 번으로 보내는 경우와 비교해 보면, 송신 측의 호출 단위와 실제 패킷 단위가 전혀 다르다는 것이 분명해진다. 외울 것recv는 끊어오는 함수다. 기본 설정에서 OS는 효율을 위해 Buffered I/O로 묶어 보낸다. 이 사실을 잊지 않는다. 확인 필요send(10), send(100)이 실제로 한 패킷이 될지는 Nagle 알고리즘과 ACK 타이밍에 따라 다르다. Nagle은 확인 응답을 기다리는 데이터가 없으면 첫 send를 바로 보내므로, 10바이트가 먼저 나가고 100바이트는 ACK 뒤에 따로 나갈 수도 있다. 어느 경우든 확실한 점은 같다. 수신 측은 send 경계를 알 수 없고, recv의 반환값만 믿어야 한다. [50:44] 혼잡 상황은 장애 이야기 때 다루기로 하고, 세션(연결) 개념으로 넘어가기 전에 이 부분을 마무리했다."
+  },
+  {
+   "key": "qa",
+   "num": "9",
+   "title": "질의응답",
+   "kind": "qa",
+   "lecture": 12,
+   "summary": "recv 루프와 애플리케이션 프로토콜, 장애 대응 능력, 실습 환경의 한계",
+   "time": "[50:59]~[59:35]",
+   "html": "<div class=\"side\"><span class=\"chip t\">50:59–59:35</span></div>\n\n<h3 id=\"q1\">Q. 그래서 서버 쪽에서 while문을 돌며 바이트 단위로 계속 받아오는 코드가 많이 나오는 건가?</h3>\n<div class=\"side\"><span class=\"chip t\">50:59–56:20</span></div>\n<ul>\n  <li><strong>맞다.</strong> 유저 모드 애플리케이션 수준의 프로토콜을 만들 때 그런 형태가 나올 수밖에 없다.</li>\n  <li>recv의 반환값은 실제로 끊어온 양이다. 100을 요청했는데 90이 반환되면 10이 모자란 것이고, 대책을 세워야 한다. 나머지 10을 더 가져올지, 올 때까지 기다릴지, 있어서는 안 될 일로 보고 연결을 끊을지.</li>\n  <li>바로 끊으면 논리는 간단하지만, 클라이언트 반응성이 조금만 나빠도 세션이 끊겨 \"이 서버는 허구한 날 끊긴다\"는 불만이 나온다. 기다리게 복잡하게 짜면 안 끊기지만, 한 명이 느려질 때 전체 서버가 느려질 수 있다.</li>\n  <li>서버에는 클라이언트 N개가 붙으므로 특정 클라이언트에 맞춰 하향 평준화할 수 없다. 잘 되는 사람, 안 되는 사람, 애매한 사람 각각에 맞춰야 한다.</li>\n  <li>바이트 단위로 쪼개 처리하는 형식과 구조가 <strong>유저 모드 애플리케이션 프로토콜</strong>이고, 그 형식을 설계하는 것이 개발자의 일이다. 보통은 프레임워크에서 차용해 쓰지만, 직접 구현할 수 있으면 좋다. 소켓 프로그래밍을 공부할 거면 그 수준까지 가라고 했다.</li>\n  <li>개발자가 아니어도 이 수준을 알아야 장애 대응 전문가로 성장한다. 네트워크를 아는 것과 장애에 대응하는 것은 천지 차이다. 많이 알수록 AI에게 정확히 찾아오라고 시켜 종합적인 판단을 내리기 쉬워졌다.</li>\n  <li>이 일은 엔드포인트에서 벌어지는데, 네트워크 중간 과정에서도 비슷한 일이 있다. 나중에 배울 <strong>프록시</strong>에서 다시 나온다. 전체 구성도에서 현상이 생기면 대응할 영역이 어디인지 파악하고, 각 지점의 현상으로 원인을 추정할 줄 알아야 한다.</li>\n</ul>\n\n<h3 id=\"q2\">Q. 장애 대응 능력이 좋아지려면 무엇을 해 보면 될까?</h3>\n<div class=\"side\"><span class=\"chip t\">56:55–57:27</span></div>\n<ul>\n  <li><strong>보안을 공부하라.</strong></li>\n  <li>대부분의 해킹 기법은 비정상적인 행위라서 이상한 장애 현상을 일으킨다. 장애 대응을 하다 보면 보안 실력도 함께 는다.</li>\n</ul>\n\n<h3 id=\"q3\">Q. 호스트 하나에서 소켓 실험을 하다 보니 이런 네트워크 이슈를 실제로 만나 보지 못했다</h3>\n<div class=\"side\"><span class=\"chip t\">57:27–59:35</span></div>\n<ul>\n  <li><strong>생각보다 쉽게 만날 수 있다.</strong></li>\n  <li>요즘 장애는 네트워크 인프라보다 애플리케이션 수준(웹 애플리케이션 서버)과 데이터베이스(락킹 등)에서 많이 이야기된다. 많은 사람이 AWS 같은 가상 환경을 쓰고, 인프라 문제는 AWS가 처리해 주기 때문이다.</li>\n  <li>그런데 애플리케이션이 기대 성능을 못 내거나 이상하게 반응할 때는 대책이 마땅치 않다. AWS가 네트워크 모니터링 서비스를 제공하면 쓰고, 없으면 분석기(analyzer)를 직접 구현해 원인을 찾아야 한다.</li>\n  <li>장애 대응은 많은 지식을 요구한다. 시니어가 빛나는 순간이 바로 이때다. 산전수전을 겪어 온갖 장애 지점을 예측하고, 한 현상을 놓고 여러 원인을 종합적으로 본다.</li>\n</ul>\n<p class=\"muted\">마무리 [59:37]~[1:00:23]: 소켓의 본질이 파일이고, 파일 I/O에 버퍼(메모리)를 쓰다 보니 이런 현상이 생긴다는 데까지 설명했다. 10분 휴식 뒤 TCP 연결(세션) 이야기를 하고 12시 조금 넘어 마치겠다고 안내했다.</p>",
+   "text": "50:59–59:35 Q. 그래서 서버 쪽에서 while문을 돌며 바이트 단위로 계속 받아오는 코드가 많이 나오는 건가? 50:59–56:20 맞다. 유저 모드 애플리케이션 수준의 프로토콜을 만들 때 그런 형태가 나올 수밖에 없다. recv의 반환값은 실제로 끊어온 양이다. 100을 요청했는데 90이 반환되면 10이 모자란 것이고, 대책을 세워야 한다. 나머지 10을 더 가져올지, 올 때까지 기다릴지, 있어서는 안 될 일로 보고 연결을 끊을지. 바로 끊으면 논리는 간단하지만, 클라이언트 반응성이 조금만 나빠도 세션이 끊겨 \"이 서버는 허구한 날 끊긴다\"는 불만이 나온다. 기다리게 복잡하게 짜면 안 끊기지만, 한 명이 느려질 때 전체 서버가 느려질 수 있다. 서버에는 클라이언트 N개가 붙으므로 특정 클라이언트에 맞춰 하향 평준화할 수 없다. 잘 되는 사람, 안 되는 사람, 애매한 사람 각각에 맞춰야 한다. 바이트 단위로 쪼개 처리하는 형식과 구조가 유저 모드 애플리케이션 프로토콜이고, 그 형식을 설계하는 것이 개발자의 일이다. 보통은 프레임워크에서 차용해 쓰지만, 직접 구현할 수 있으면 좋다. 소켓 프로그래밍을 공부할 거면 그 수준까지 가라고 했다. 개발자가 아니어도 이 수준을 알아야 장애 대응 전문가로 성장한다. 네트워크를 아는 것과 장애에 대응하는 것은 천지 차이다. 많이 알수록 AI에게 정확히 찾아오라고 시켜 종합적인 판단을 내리기 쉬워졌다. 이 일은 엔드포인트에서 벌어지는데, 네트워크 중간 과정에서도 비슷한 일이 있다. 나중에 배울 프록시에서 다시 나온다. 전체 구성도에서 현상이 생기면 대응할 영역이 어디인지 파악하고, 각 지점의 현상으로 원인을 추정할 줄 알아야 한다. Q. 장애 대응 능력이 좋아지려면 무엇을 해 보면 될까? 56:55–57:27 보안을 공부하라. 대부분의 해킹 기법은 비정상적인 행위라서 이상한 장애 현상을 일으킨다. 장애 대응을 하다 보면 보안 실력도 함께 는다. Q. 호스트 하나에서 소켓 실험을 하다 보니 이런 네트워크 이슈를 실제로 만나 보지 못했다 57:27–59:35 생각보다 쉽게 만날 수 있다. 요즘 장애는 네트워크 인프라보다 애플리케이션 수준(웹 애플리케이션 서버)과 데이터베이스(락킹 등)에서 많이 이야기된다. 많은 사람이 AWS 같은 가상 환경을 쓰고, 인프라 문제는 AWS가 처리해 주기 때문이다. 그런데 애플리케이션이 기대 성능을 못 내거나 이상하게 반응할 때는 대책이 마땅치 않다. AWS가 네트워크 모니터링 서비스를 제공하면 쓰고, 없으면 분석기(analyzer)를 직접 구현해 원인을 찾아야 한다. 장애 대응은 많은 지식을 요구한다. 시니어가 빛나는 순간이 바로 이때다. 산전수전을 겪어 온갖 장애 지점을 예측하고, 한 현상을 놓고 여러 원인을 종합적으로 본다. 마무리 [59:37]~[1:00:23]: 소켓의 본질이 파일이고, 파일 I/O에 버퍼(메모리)를 쓰다 보니 이런 현상이 생긴다는 데까지 설명했다. 10분 휴식 뒤 TCP 연결(세션) 이야기를 하고 12시 조금 넘어 마치겠다고 안내했다."
+  }
+ ],
+ "review": [
+  {
+   "q": "TCP/IP라는 표기는 무엇을 뜻하나? HTTP의 베이스 프로토콜은?",
+   "a": "<p>L4 TCP가 L3 IP를 베이스 프로토콜로 쓴다는 것을 분수처럼 한 줄로 적은 것이다. HTTP는 특별한 이유가 없다면 TCP/IP를 베이스로 쓴다. HTTP/3는 UDP 기반 QUIC을 쓴다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "TCP는 무엇을 제어하는 프로토콜이고, 무엇을 \"일정 수준까지\" 보장하나?",
+   "a": "<p>전송을 제어한다. 순서 변경과 유실을 알아채 재전송하는 방식으로 순서대로 전달되는 것을 일정 수준까지 보장한다. 그 이상은 보장하지 못한다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "전송이 느릴 때 원인이 송신자가 아닐 수 있는 이유는?",
+   "a": "<p>TCP는 수신자의 상황을 고려해 받을 수 있는 만큼만 보낸다. 수신자가 받을 준비가 안 됐다고 판단하면 송신자는 못 보낸다. 느리게 오는지, 안 보내는지, 못 보내는지 구별해야 한다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "TCP의 \"연결\"은 무엇으로 구현되고, 어떤 개념이 함께 따라오나?",
+   "a": "<p>가상 회선(virtual circuit)이라는 논리적 세션이며 순서번호로 구현된다. 순서번호는 보낸 세그먼트의 바이트 크기만큼 증가한다. 연결에는 상태가 따라오고, 상태 전이가 정상인지 검사하는 것이 Stateful Inspection 방화벽이다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "UDP가 TCP보다 빠른 이유와 유리한 분야 두 가지는?",
+   "a": "<p>수신 측을 전혀 고려하지 않고 기다림(wait) 없이 그냥 보내기 때문이다. 실시간 멀티미디어(IPTV, 생중계)와 게임 서버(캐릭터 이동 데이터)에 유리하다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "게임의 이동 데이터를 TCP로 보내면 어떤 문제가 생길 수 있나?",
+   "a": "<p>잃은 데이터를 보정하려고 기다리다 보니, 느린 클라이언트 한 명 때문에 서버 반응이 느려지고 전체가 하향 평준화될 수 있다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "L2, L3, L4의 대표 식별자와 각각 붙는 대상은?",
+   "a": "<p>L2 MAC 주소 → NIC, L3 IP 주소 → 호스트, L4 포트 번호 → (엔드포인트에서는) 프로세스.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "포트 번호를 프로세스, 서비스, 인터페이스라고 답하는 사람은 각각 누구이고 왜인가?",
+   "a": "<p>프로세스: 엔드포인트만 보는 개발자. 서비스: 방화벽에서 웹 서비스용 포트(80, 8080, 443)를 묶어 여는 네트워크 인프라 관리자. 인터페이스: L2 스위치 포트에 선을 꽂고 라벨을 붙이는 포설 작업자.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "포트 번호는 몇 비트이고 몇 가지 값을 가지나? 강의 설명에서 바로잡을 점은?",
+   "a": "<p>16비트, 2<sup>16</sup> = 65,536가지(0~65,535)다. 이것은 개수이지 64KB라는 용량이 아니다. 포트 0은 예약되어 쓰지 않지만 65,535는 사용할 수 있다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "TCP 플래그 8개를 세 그룹으로 나누면?",
+   "a": "<p>혼잡 제어: CWR, ECE. 세션 제어: ACK, RST, SYN, FIN. 데이터 처리: PSH, URG.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "장애 대응에서 특히 중요하다고 한 TCP 헤더 요소 두 가지는?",
+   "a": "<p>RST 플래그와 Window size.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "UDP 헤더의 필드는?",
+   "a": "<p>Source port, Destination port, Length, Checksum. 그 뒤가 데이터다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "소켓에서 주체와 대상체는 각각 무엇이고, 주체가 대상체에 하는 일은?",
+   "a": "<p>주체는 프로세스, 대상체는 소켓(파일)이다. 주체는 입출력을 한다. write는 send, read는 recv이고, 그 입출력의 형식이 프로토콜이다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "bind란 무엇인가?",
+   "a": "<p>통신에 필요한 부가 정보(IP 주소와 포트 번호)를 소켓이라는 파일에 묶어 주는 것이다. 소켓 프로그래밍의 bind() 함수가 이 일을 한다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "Buffered I/O를 하면 응답성과 효율은 각각 어떻게 되나?",
+   "a": "<p>응답성(반응 속도)은 떨어지고 효율은 올라간다. 광역 버스가 사람이 더 탈 때까지 기다렸다 출발하는 것과 같다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "1바이트를 TCP로 보낼 때 왜 비효율적인가? 그래도 그렇게 보내야 하는 예는?",
+   "a": "<p>IP 헤더 20바이트와 TCP 헤더 20바이트, 합쳐 40바이트를 붙여 1바이트를 보내기 때문이다. 터미널(PuTTY → EC2)에서 키 하나를 누를 때마다 서버로 보내고 응답이 와야 화면에 찍히는 경우가 그렇다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "send(10), send(100)을 연달아 호출하면 패킷은 몇 개 가나?",
+   "a": "<p>설정과 구현에 따라 다르다. 기본 Buffered I/O에서는 110바이트 한 개로 묶일 수 있고, 버퍼링을 끄면 두 개로 간다. Nagle 알고리즘과 ACK 타이밍에 따라 기본 설정에서도 두 개가 될 수 있다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "recv(100)의 정확한 의미는?",
+   "a": "<p>OS가 받아 둔 수신 스트림에서 최대 100바이트만큼 끊어오라는 뜻이다. 반환값이 실제로 끊어온 양이며, 송신 측 send의 경계와는 무관하다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "recv가 요청보다 적게 반환했을 때 서버가 택할 수 있는 대응과 각각의 문제는?",
+   "a": "<p>나머지를 더 가져오거나 기다리면 안 끊기지만 느린 한 명 때문에 서버 전체가 느려질 수 있다. 바로 연결을 끊으면 단순하지만 사용자들이 자주 끊긴다고 불만을 갖는다.</p>",
+   "lecture": 12
+  },
+  {
+   "q": "요즘 장애가 네트워크보다 애플리케이션·DB 수준에서 주로 이야기되는 이유는?",
+   "a": "<p>AWS 같은 가상 환경이 인프라 문제를 대신 처리해 주기 때문이다. 대신 성능 이상이 생기면 모니터링 서비스를 쓰거나 분석기를 직접 만들어 원인을 찾아야 한다.</p>",
+   "lecture": 12
+  }
+ ],
+ "css": "/* ---------- 레이아웃: 목차 | 본문 | 여백 ---------- */\n\n/* ---------- 여백 메모(시간·슬라이드) ---------- */\n\n/* ---------- 머리말 ---------- */\n\n/* ---------- 제목 ---------- */\n\n/* ---------- 상자 ---------- */\n\n/* ---------- 표 ---------- */\n\n/* ---------- 그림 ---------- */\n\n/* ---------- 패킷 구조 그림 ---------- */\n\n/* ---------- 계층 단위 줄 ---------- */\n\n/* ---------- 단계 목록 ---------- */\n\n/* ---------- 비교 카드 ---------- */\n\n/* ---------- 흐름도(SVG) ---------- */\n\n/* ---------- 구간별 프레임 ---------- */\n\n/* ---------- 복습 질문 ---------- */\n\n/* ---------- 상단 버튼 ---------- */\n\n/* ---------- 반응형 ---------- */",
+ "scripts": [],
+ "chars": 9027
+}

@@ -1,0 +1,185 @@
+/* 강의 노트 본문 컴포넌트. 노트 템플릿(노트정리/_템플릿/강의노트-템플릿.html)의 규칙을
+   사이트 문서 열(.note) 안으로 옮겼다. 수집 스크립트는 여기에 없는 규칙만 레슨 JSON의 css로 가져온다. */
+.note { font-size: 16.5px; line-height: 1.78; word-break: keep-all; overflow-wrap: break-word; color: var(--text); }
+.note code, .note .mono { font-family: var(--font-mono); font-size: .86em; }
+.note code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+.note a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+.note .side { display: flex; flex-wrap: wrap; gap: .3rem; margin: -.2rem 0 1rem; font-size: .78rem; line-height: 1.5; color: var(--muted); }
+.note .side .chip { display: inline-block; }
+.note .chip {
+  font-family: var(--font-mono); font-size: .72rem; padding: .06rem .45rem;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); white-space: nowrap;
+}
+.note .chip.t::before { content: "⏱ "; }
+.note .chip.s::before { content: "▤ "; }
+
+.note h2 { font-size: 1.3rem; line-height: 1.4; margin: 2.6rem 0 .8rem; letter-spacing: -.01em; }
+.note h3 { font-size: 1.08rem; margin: 2rem 0 .6rem; }
+.note h4 { font-size: 1rem; margin: 1.6rem 0 .4rem; color: var(--muted); }
+.note p { margin: 0 0 1rem; }
+.note ul, .note ol { margin: 0 0 1.1rem; padding-left: 1.3rem; }
+.note li { margin: .25rem 0; }
+.note li > ul, .note li > ol { margin: .2rem 0 .3rem; }
+.note strong { font-weight: 700; }
+.note .muted { color: var(--muted); }
+
+/* 상자 */
+.note .box { border-left: 3px solid; border-radius: 0 8px 8px 0; padding: .8rem 1.1rem; margin: 1.2rem 0 1.4rem; font-size: .95rem; }
+.note .box > :last-child { margin-bottom: 0; }
+.note .box .label { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .05em; margin-bottom: .3rem; font-family: var(--font-mono); }
+.note .box.note  { border-color: var(--note);  background: var(--note-bg); }  .note .box.note .label  { color: var(--note); }
+.note .box.check { border-color: var(--check); background: var(--check-bg); } .note .box.check .label { color: var(--check); }
+.note .box.story { border-color: var(--story); background: var(--story-bg); } .note .box.story .label { color: var(--story); }
+.note .box.key   { border-color: var(--key);   background: var(--key-bg); }   .note .box.key .label   { color: var(--key); }
+
+/* 표 */
+.note .table-wrap { overflow-x: auto; margin: 1.2rem 0 1.5rem; border: 1.5px solid var(--outline); border-radius: var(--radius); background: var(--surface); }
+.note table { border-collapse: collapse; width: 100%; font-size: .88rem; line-height: 1.55; }
+.note th, .note td { padding: .55rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.note th { font-size: .74rem; color: var(--muted); font-weight: 700; letter-spacing: .02em; background: var(--code-bg); white-space: nowrap; font-family: var(--font-mono); }
+.note tr:last-child td { border-bottom: 0; }
+.note td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 그림 */
+.note figure { margin: 1.5rem 0 1.8rem; }
+.note figcaption { font-size: .8rem; color: var(--muted); margin-top: .5rem; line-height: 1.5; }
+.note figcaption b { color: var(--text); font-weight: 600; }
+.note figcaption a { display: inline; }
+
+/* 패킷 구조 그림 */
+.note .pkt { margin: 1.4rem 0 1.8rem; font-size: .8rem; }
+.note .pkt-row { display: grid; grid-template-columns: 1.5fr 1.9fr 1.9fr 6fr; }
+.note .pkt-cell { padding: .7rem .4rem; text-align: center; color: #fff; font-weight: 600; line-height: 1.3; border-right: 2px solid var(--bg); }
+.note .pkt-cell small { display: block; font-weight: 400; opacity: .9; font-size: .72rem; }
+.note .pkt-cell:first-child { border-radius: 6px 0 0 6px; }
+.note .pkt-cell:last-child { border-radius: 0 6px 6px 0; border-right: 0; }
+.note .c-l2 { background: var(--l2); } .note .c-l3 { background: var(--l3); } .note .c-l4 { background: var(--l4); } .note .c-data { background: var(--l7); }
+.note .span { position: relative; margin-top: .45rem; padding-top: .45rem; border-top: 2px solid var(--muted); text-align: center; color: var(--muted); font-weight: 600; }
+.note .span::before, .note .span::after { content: ""; position: absolute; top: -7px; width: 2px; height: 12px; background: var(--muted); }
+.note .span::before { left: 0; } .note .span::after { right: 0; }
+
+/* 계층 단위 줄 */
+.note .units { display: grid; gap: .5rem; margin: 1.3rem 0 1.6rem; }
+.note .unit { display: grid; grid-template-columns: 4.2rem 1fr auto; align-items: center; gap: .9rem; padding: .65rem .9rem;
+  background: var(--surface); border: 1px solid var(--line); border-left: 4px solid; border-radius: 0 8px 8px 0; }
+.note .unit .lv { font-weight: 800; font-family: var(--font-mono); }
+.note .unit .nm { font-weight: 700; }
+.note .unit .nm small { display: block; color: var(--muted); font-weight: 400; font-size: .82rem; }
+.note .unit .sz { font-family: var(--font-mono); font-size: .85rem; color: var(--muted); text-align: right; }
+.note .unit.l7 { border-left-color: var(--l7); } .note .unit.l7 .lv { color: var(--l7); }
+.note .unit.l4 { border-left-color: var(--l4); } .note .unit.l4 .lv { color: var(--l4); }
+.note .unit.l3 { border-left-color: var(--l3); } .note .unit.l3 .lv { color: var(--l3); }
+.note .unit.l2 { border-left-color: var(--l2); } .note .unit.l2 .lv { color: var(--l2); }
+
+/* 단계 목록 */
+.note ol.steps { list-style: none; padding: 0; counter-reset: step; }
+.note ol.steps > li { counter-increment: step; position: relative; padding: .1rem 0 .7rem 2.6rem; margin: 0; }
+.note ol.steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: .15rem; width: 1.8rem; height: 1.8rem; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .85rem; display: grid; place-items: center;
+}
+.note ol.steps > li:not(:last-child)::after { content: ""; position: absolute; left: .87rem; top: 2.1rem; bottom: .1rem; width: 2px; background: var(--line); }
+.note ol.steps.recv > li::before { background: var(--key-bg); color: var(--key); }
+
+/* 비교 카드 */
+.note .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .8rem; margin: 1.2rem 0 1.6rem; }
+.note .card { background: var(--surface); border: 1.5px solid var(--outline); border-radius: var(--radius); padding: .9rem 1rem; font-size: .92rem; box-shadow: var(--hard-shadow); }
+.note .card h5 { margin: 0 0 .35rem; font-size: .98rem; }
+.note .card p { margin: 0; color: var(--ink-2); }
+
+/* 흐름도(SVG) */
+.note figure.diagram { background: var(--surface); border: 1.5px solid var(--outline); border-radius: var(--radius); padding: 1rem .8rem .8rem; }
+.note figure.diagram svg { display: block; width: 100%; height: auto; }
+.note figure.diagram figcaption { padding: 0 .3rem; }
+.note .d-box { fill: var(--bg); stroke: var(--muted); stroke-width: 1.2; }
+.note .d-nic { fill: var(--code-bg); }
+.note .d-boundary { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.note .d-socket { fill: var(--accent); }
+.note .d-label { fill: var(--text); font-size: 15px; font-weight: 600; }
+.note .d-host { fill: var(--text); font-size: 15px; font-weight: 700; }
+.note .d-small { fill: var(--muted); font-size: 13px; }
+.note .d-tiny { fill: var(--muted); font-size: 12px; }
+.note .d-mono { font-family: var(--font-mono); font-size: 14px; font-weight: 600; }
+.note .d-mono-tiny { font-family: var(--font-mono); }
+.note .d-unit { font-size: 14px; font-weight: 700; }
+.note .u-l7 { fill: var(--l7); } .note .u-l4 { fill: var(--l4); } .note .u-l3 { fill: var(--l3); } .note .u-l2 { fill: var(--l2); }
+.note .d-note { fill: var(--code-bg); stroke: var(--line); }
+.note .d-net { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.note .d-router { fill: var(--surface); stroke: var(--text); stroke-width: 1.4; }
+.note .d-seg { fill: var(--l2); font-size: 13px; font-weight: 700; }
+.note .d-send-line { stroke: var(--check); stroke-width: 2.5; }
+.note .d-recv-line { stroke: var(--key); stroke-width: 2.5; }
+.note .d-muted-line { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.note .d-send-fill { fill: var(--check); } .note .d-recv-fill { fill: var(--key); } .note .d-muted-fill { fill: var(--muted); }
+.note .d-badge circle { fill: var(--check); }
+.note .d-badge.recv circle { fill: var(--key); }
+.note .d-badge text { fill: #fff; font-size: 11.5px; font-weight: 700; text-anchor: middle; }
+.note .d-f2 { fill: color-mix(in srgb, var(--l2) 18%, var(--surface)); stroke: var(--l2); stroke-width: 1.4; }
+.note .d-f3 { fill: color-mix(in srgb, var(--l3) 18%, var(--surface)); stroke: var(--l3); stroke-width: 1.4; }
+.note .d-f4 { fill: color-mix(in srgb, var(--l4) 18%, var(--surface)); stroke: var(--l4); stroke-width: 1.4; }
+.note .d-f7 { fill: color-mix(in srgb, var(--l7) 18%, var(--surface)); stroke: var(--l7); stroke-width: 1.4; }
+.note .d-frame { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 5; }
+.note .d-check-text { fill: var(--check); } .note .d-key-text { fill: var(--key); }
+.note .d-bold { font-weight: 700; }
+
+/* 구간별 프레임 */
+.note .hops { display: grid; gap: .4rem; margin: 1.2rem 0 .4rem; font-size: .82rem; overflow-x: auto; }
+.note .hop-head, .note .hop { display: grid; grid-template-columns: 7.5rem 1.6fr 1.8fr .7fr .9fr; gap: 2px; min-width: 34rem; }
+.note .hop-head span { font-size: .74rem; font-weight: 700; color: var(--muted); padding: 0 .5rem; }
+.note .hop span { padding: .5rem .55rem; line-height: 1.35; }
+.note .hop .hop-name { font-weight: 700; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px 0 0 6px; }
+.note .hop .hop-l2 { background: color-mix(in srgb, var(--l2) 22%, var(--surface)); border: 1px solid var(--l2); font-family: var(--font-mono); }
+.note .hop .hop-l2.changed { box-shadow: inset 0 0 0 2px var(--l2); font-weight: 700; }
+.note .hop .hop-l3 { background: color-mix(in srgb, var(--l3) 16%, var(--surface)); border: 1px solid var(--l3); font-family: var(--font-mono); color: var(--text); }
+.note .hop .hop-l4 { background: color-mix(in srgb, var(--l4) 16%, var(--surface)); border: 1px solid var(--l4); text-align: center; }
+.note .hop .hop-data { background: color-mix(in srgb, var(--l7) 16%, var(--surface)); border: 1px solid var(--l7); text-align: center; border-radius: 0 6px 6px 0; }
+
+/* 펼치기 */
+.note details.misc > summary { cursor: pointer; font-weight: 600; color: var(--accent); margin: .5rem 0; }
+
+/* 인터랙티브 실습 .lab (15~17강) */
+.note .lab { background: var(--surface); border: 1.5px solid var(--outline); border-top: 4px solid var(--accent); border-radius: var(--radius); padding: 1rem 1rem 1.1rem; margin: 1.6rem 0 2rem; font-size: .93rem; box-shadow: var(--hard-shadow); }
+.note .lab > h3 { margin: 0 0 .3rem; font-size: 1.02rem; }
+.note .lab > h3::before { content: "▶ 실습 · "; color: var(--accent); font-size: .8rem; font-weight: 700; }
+.note .lab .lab-how { color: var(--muted); font-size: .85rem; margin: 0 0 .8rem; }
+.note .lab .controls { display: flex; flex-wrap: wrap; gap: .55rem 1rem; align-items: center; margin: 0 0 .7rem; }
+.note .lab .group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.note .lab .gl { font-size: .76rem; font-weight: 700; color: var(--muted); }
+.note .lab .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.note .lab .seg button { border: 0; border-right: 1px solid var(--line); border-radius: 0; }
+.note .lab .seg button:last-child { border-right: 0; }
+.note .lab button { font: inherit; font-size: .84rem; padding: .34rem .68rem; min-height: 2.1rem; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.note .lab button:hover { background: var(--accent-soft); }
+.note .lab button[aria-pressed="true"], .note .lab button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.note .lab button:disabled { opacity: .4; cursor: default; }
+.note .lab button:focus-visible, .note .lab input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note .lab input[type="range"] { accent-color: var(--accent); width: 8.5rem; }
+.note .lab input[type="text"], .note .lab input[type="number"] { font: inherit; font-size: .88rem; padding: .28rem .5rem; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+.note .lab .val { font-family: var(--font-mono); font-size: .82rem; min-width: 3.4rem; display: inline-block; }
+.note .lab .narr { background: var(--accent-soft); border-radius: 8px; padding: .6rem .85rem; min-height: 3.2rem; margin: 0 0 .7rem; }
+.note .lab .narr .t { font-family: var(--font-mono); font-size: .76rem; color: var(--muted); margin-left: .3rem; }
+.note .lab .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .45rem; margin: .7rem 0 0; }
+.note .lab .stat { border: 1px solid var(--line); border-radius: 8px; padding: .35rem .6rem; background: var(--bg); }
+.note .lab .stat b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.note .lab .stat span { font-size: .72rem; color: var(--muted); }
+.note .lab .stat.bad b { color: var(--bad); } .note .lab .stat.good b { color: var(--key); }
+.note .lab .legend { display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .75rem; color: var(--muted); margin: .3rem 0; }
+.note .lab .legend i { display: inline-block; width: 1.3rem; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: .3rem; }
+.note .lab svg { display: block; width: 100%; height: auto; }
+.note .lab .sv-axis { stroke: var(--muted); stroke-width: 1.4; }
+.note .lab .sv-grid { stroke: var(--line); stroke-width: 1; }
+.note .lab .sv-text { fill: var(--text); font-size: 13px; }
+.note .lab .sv-muted { fill: var(--muted); font-size: 12px; }
+.note .lab .sv-bold { fill: var(--text); font-size: 14px; font-weight: 700; }
+.note .lab .lab-src { font-size: .76rem; color: var(--muted); margin: .7rem 0 0; }
+.note .lab .new { animation: labpop .45s ease-out; }
+@keyframes labpop { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .note .lab .new { animation: none; } }
+
+@media (max-width: 720px) {
+  .note { font-size: 16px; }
+  .note .unit { grid-template-columns: 3.4rem 1fr; }
+  .note .unit .sz { grid-column: 2; text-align: left; }
+  .note .pkt { font-size: .7rem; }
+}
