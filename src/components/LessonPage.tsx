@@ -108,7 +108,7 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
     const doc = docRef.current;
     if (!doc || doc.dataset.labs === lesson.slug) return;
     doc.dataset.labs = lesson.slug;
-    for (const code of lesson.scripts) {
+    for (const code of lesson.scripts ?? []) {
       try {
         new Function(code)();
       } catch (e) {
@@ -134,12 +134,21 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
       <div className="vn-doc" ref={docRef}>
         <header className="vn-lesson-head">
           <div className="vn-kicker">
-            {found.track.course} · {lesson.lectures.map((n) => `${n}강`).join(" + ")}
+            {lesson.lectures?.length
+              ? `${found.track.course ?? found.track.title} · ${lesson.lectures.map((n) => `${n}강`).join(" + ")}`
+              : (lesson.kicker ?? found.track.course ?? found.track.title)}
           </div>
           <h1>{lesson.title}</h1>
           <p className="vn-lede">{lesson.lede}</p>
           <dl className="vn-meta">
-            <div><dt>원본</dt><dd>강의 노트 {lesson.lectures.map((n) => `${n}강`).join(", ")}</dd></div>
+            <div>
+              <dt>원본</dt>
+              <dd>
+                {lesson.lectures?.length
+                  ? `강의 노트 ${lesson.lectures.map((n) => `${n}강`).join(", ")}`
+                  : (lesson.source.label ?? lesson.source.course ?? lesson.source.kind)}
+              </dd>
+            </div>
             <div><dt>분량</dt><dd>{lesson.chars.toLocaleString()}자 · 약 {readingMinutes(lesson.chars)}분</dd></div>
             <div><dt>구성</dt><dd>절 {lesson.sections.length}개 · 복습 질문 {lesson.review.length}개</dd></div>
             <div><dt>장면</dt><dd>{scenes?.complete ? "절마다 따로" : "레슨 대표 장면 1개"}</dd></div>
@@ -155,8 +164,10 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
 
         <footer className="vn-lesson-foot">
           <p className="vn-source">
-            출처: {found.track.course} {lesson.lectures.map((n) => `${n}강`).join(", ")} 강의를 듣고 정리한 노트. "보충"과
-            "확인 필요" 상자는 강의 밖에서 확인해 덧붙인 내용이다. 개념 ID: <code>{lesson.conceptIds.join(", ")}</code>
+            {lesson.lectures?.length
+              ? `출처: ${found.track.course ?? found.track.title} ${lesson.lectures.map((n) => `${n}강`).join(", ")} 강의를 듣고 정리한 노트. "보충"과 "확인 필요" 상자는 강의 밖에서 확인해 덧붙인 내용이다.`
+              : `출처: ${lesson.source.label ?? lesson.source.course ?? lesson.source.kind}.`}{" "}
+            개념 ID: <code>{lesson.conceptIds.join(", ")}</code>
           </p>
           <nav className="vn-pager">
             {found.prev ? (

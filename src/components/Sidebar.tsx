@@ -13,7 +13,7 @@ export function Sidebar({ route, open, onClose }: { route: Route; open: boolean;
           <div key={t.track} className="vn-side-track">
             <div className="vn-side-title">
               <span>{t.title}</span>
-              <small>{t.course}</small>
+              {(t.course || t.subtitle) && <small>{t.course ?? t.subtitle}</small>}
             </div>
             {t.chapters.map((ch) => (
               <div key={ch.id} className="vn-side-chapter">
@@ -28,7 +28,7 @@ export function Sidebar({ route, open, onClose }: { route: Route; open: boolean;
                       return (
                         <li key={l.slug} className={current ? "current" : ""}>
                           <a href={lessonHref(t.track, l.slug)} aria-current={current ? "page" : undefined}>
-                            <span className={`dot ${l.layer}`} aria-hidden="true" />
+                            <span className={`dot ${l.layer ?? "neutral"}`} aria-hidden="true" />
                             <span className="ttl">{l.title}</span>
                             {scenesFor(t.track, l.slug)?.complete && <span className="vn-pill">장면</span>}
                           </a>
@@ -43,15 +43,26 @@ export function Sidebar({ route, open, onClose }: { route: Route; open: boolean;
             ))}
           </div>
         ))}
-        <div className="vn-side-later">
-          <div className="vn-side-ch">이후 트랙</div>
-          <ul>
-            <li>CS 전반</li>
-            <li>기술 스택</li>
-            <li>Biblio 시스템 구조</li>
-            <li>면접 질문</li>
-          </ul>
-        </div>
+        {(() => {
+          const activeIds = new Set(tracks.map((t) => t.track));
+          const upcoming = [
+            { id: "cs", label: "CS 전반" },
+            { id: "stack", label: "기술 스택" },
+            { id: "biblio", label: "Biblio 시스템 구조" },
+            { id: "interview", label: "면접 질문" },
+          ].filter((u) => !activeIds.has(u.id));
+          if (!upcoming.length) return null;
+          return (
+            <div className="vn-side-later">
+              <div className="vn-side-ch">이후 트랙</div>
+              <ul>
+                {upcoming.map((u) => (
+                  <li key={u.id}>{u.label}</li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
       </aside>
     </>
   );

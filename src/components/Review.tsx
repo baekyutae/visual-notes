@@ -4,7 +4,7 @@ import type { Lesson } from "../types";
 export function Review({ lesson }: { lesson: Lesson }) {
   const [open, setOpen] = useState<boolean | null>(null);
   if (!lesson.review.length) return null;
-  const multi = lesson.lectures.length > 1;
+  const multi = (lesson.lectures?.length ?? 0) > 1;
   return (
     <section id="sec-review" className="vn-review">
       <header className="vn-sec-head">
@@ -22,7 +22,7 @@ export function Review({ lesson }: { lesson: Lesson }) {
           <li key={i}>
             <details open={open ?? undefined} key={String(open)}>
               <summary>
-                {multi && <span className="lec">{r.lecture}강</span>}
+                {multi && r.lecture !== undefined && <span className="lec">{r.lecture}강</span>}
                 <span dangerouslySetInnerHTML={{ __html: r.q }} />
               </summary>
               <div className="note a" dangerouslySetInnerHTML={{ __html: r.a }} />
