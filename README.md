@@ -23,6 +23,7 @@ npm run build          # 검사 → 타입 검사 → dist/
 | `src/components/` | 화면 (목차, 레슨, 장면 패널, 검색) |
 | `scripts/ingest-notes.mjs` | 노트 HTML → 레슨 JSON |
 | `scripts/check-content.mjs` | 콘텐츠 자동 검사 |
+| `docs/planning.md` | 기획서 (목표, 정보 구조, 화면 배치, 파이프라인, 결정 사항) |
 | `CONTENT_GUIDE.md` | 작성 규칙, 학습 형식, 색의 의미 |
 | `templates/` | 형식별 뼈대 |
 | `.claude/skills/` | 수집(`ingest`)·작성(`write-lesson`) 스킬 |
