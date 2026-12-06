@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { sceneFor } from "../scenes/registry";
+import { sceneFor, scenesFor } from "../scenes/registry";
 import { Stage } from "../scenes/Stage";
 import type { Control, Params, Tone } from "../scenes/types";
 import type { Section } from "../types";
@@ -21,7 +21,9 @@ const TONE_NAME: Partial<Record<Tone, string>> = {
 };
 
 export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Props) {
+  const lessonScenes = scenesFor(track, slug);
   const def = sceneFor(track, slug, active.key);
+  const isFallback = Boolean(lessonScenes && !lessonScenes.sections[active.key]);
   const [params, setParams] = useState<Record<string, Params>>({});
   const [stepIdx, setStepIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -30,16 +32,17 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
   const svgRef = useRef<SVGSVGElement>(null);
   const panelRef = useRef<HTMLElement>(null);
 
-  const p = useMemo(() => ({ ...(def?.defaults ?? {}), ...(params[active.key] ?? {}) }), [def, params, active.key]);
+  const paramKey = isFallback ? "__fallback__" : active.key;
+  const p = useMemo(() => ({ ...(def?.defaults ?? {}), ...(params[paramKey] ?? {}) }), [def, params, paramKey]);
   const steps = useMemo(() => def?.steps(p) ?? [], [def, p]);
   const idx = Math.min(stepIdx, Math.max(steps.length - 1, 0));
   const step = steps[idx];
 
-  // 절이 바뀌면 첫 단계(이전 절로 돌아온 경우에는 마지막 단계)부터
+  // 장면 정의(def)가 바뀔 때만 첫 단계(이전 절로 돌아온 경우에는 마지막 단계)로 초기화
   useEffect(() => {
     setStepIdx(enterAtEnd.current ? Number.MAX_SAFE_INTEGER : 0);
     enterAtEnd.current = false;
-  }, [active.key]);
+  }, [def]);
 
   // 단계가 바뀌면 패킷 시계를 0으로 되돌린다.
   useEffect(() => {
@@ -102,7 +105,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
   });
 
   const setParam = (id: string, value: string | number) =>
-    setParams((all) => ({ ...all, [active.key]: { ...(all[active.key] ?? {}), [id]: value } }));
+    setParams((all) => ({ ...all, [paramKey]: { ...(all[paramKey] ?? {}), [id]: value } }));
 
   const secIdx = sections.findIndex((s) => s.key === active.key);
   const controls = (def?.controls ?? []).filter((c) => step?.controls?.includes(c.id));
@@ -119,6 +122,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
           <span className="vn-scene-title">
             <b>{active.num}</b> {active.title}
           </span>
+          {isFallback && <span className="vn-scene-rep">대표 장면</span>}
           <span className="vn-sec-nav">
             <button className="vn-mini" onClick={() => onJump(sections[secIdx - 1]?.key)} disabled={secIdx <= 0} aria-label="이전 절">‹</button>
             <span>절 {secIdx + 1}/{sections.length}</span>
@@ -203,13 +207,14 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
                 </ul>
               </div>
             )}
-            {controls.length > 0 && (
-              <div className="vn-controls">
-                {controls.map((c) => (
-                  <ControlView key={c.id} c={c} value={p[c.id]} onChange={(v) => setParam(c.id, v)} />
-                ))}
-              </div>
-            )}
+          </div>
+        )}
+
+        {controls.length > 0 && (
+          <div className="vn-controls-bar">
+            {controls.map((c) => (
+              <ControlView key={c.id} c={c} value={p[c.id]} onChange={(v) => setParam(c.id, v)} />
+            ))}
           </div>
         )}
 

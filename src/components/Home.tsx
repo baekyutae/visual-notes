@@ -17,7 +17,7 @@ export function Home() {
             읽는 절의 장면으로 바뀐다.
           </p>
           <p className="vn-keys">
-            <kbd>←</kbd> <kbd>→</kbd> 절 이동 · <kbd>R</kbd> 다시 재생 · <kbd>Space</kbd> 일시정지 · <kbd>Ctrl K</kbd> 검색
+            <kbd>←</kbd> <kbd>→</kbd> 단계 이동 · <kbd>R</kbd> 다시 재생 · <kbd>Space</kbd> 일시정지 · <kbd>Ctrl K</kbd> 검색
           </p>
         </div>
       </section>

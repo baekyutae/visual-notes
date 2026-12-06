@@ -1,6 +1,6 @@
 // 13강 외 레슨의 레슨 단위 장면. 절마다 장면을 나누기 전까지는 레슨의 핵심 과정 하나를 단계로 보여 준다.
 import type { Block, Entity, LessonScenes, P3, SceneDef, Tone } from "../types";
-import { above, attacker, baseOf, box, cable, cloud, flow, host, plate, proc, router, server, shelf, sock, sw, tag, topOf } from "../kit";
+import { above, attacker, baseOf, box, cable, callout, cloud, flow, host, plate, proc, router, server, shelf, sock, sw, tag, topOf } from "../kit";
 
 const one = (def: SceneDef): LessonScenes => ({ sections: {}, fallback: def });
 
@@ -8,7 +8,8 @@ const one = (def: SceneDef): LessonScenes => ({ sections: {}, fallback: def });
 const L: [number, number] = [-0.9, 5.2];
 const RR: [number, number] = [5.2, -0.9];
 const via = (a: P3, b: P3, z = 1.4): P3[] => [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z], b];
-const legend = (id: string, z: number, text: string, tone: Tone): Entity => tag(id, [7.2, -1.4, z], text, tone, { size: "sm" });
+const legend = (id: string, z: number, text: string, tone: Tone, anchorX = 5.0): Entity =>
+  callout(id, [anchorX, 0.5, z], [6.4, -0.7, z], text, tone);
 
 // ============================================================ 01 기초 — 컴퓨터의 3층 구조와 소켓
 const basics = one({
@@ -254,7 +255,7 @@ const packet = one({
     const z = (i: number) => i * 1.15;
     const layer = (id: string, i: number, w: number, tone: Tone, label: string): Entity[] => [
       box(id, [(5 - w) / 2, 0.6, z(i)], [w, 2.6, 0.45], tone, undefined, { footprint: false }),
-      legend(`${id}-t`, z(i) + 0.3, label, tone),
+      legend(`${id}-t`, z(i) + 0.25, label, tone, (5 + w) / 2),
     ];
     const L7 = layer("l7d", 3, 2.0, "l7", "데이터 (Stream)");
     const L4 = layer("l4s", 2, 2.9, "l4", "L4 Segment · MSS 1460B");
@@ -586,8 +587,8 @@ const tcpIo = one({
   badge: "과정",
   steps: () => {
     const sp = proc("sp", [-2.2, 2.0, 0], "송신 프로세스", { footprint: true });
-    const nic1 = box("nic1", [1.6, 1.8, 0], [1.1, 1.1, 0.7], "neutral", "NIC");
-    const nic2 = box("nic2", [5.0, -1.6, 0], [1.1, 1.1, 0.7], "neutral", "NIC");
+    const nic1 = box("nic1", [1.6, 1.8, 0], [1.1, 1.1, 0.7], "neutral", "NIC", { icon: "nic" });
+    const nic2 = box("nic2", [5.0, -1.6, 0], [1.1, 1.1, 0.7], "neutral", "NIC", { icon: "nic" });
     const rb = (n: number) => shelf("rbuf", [7.0, -0.4, 0], [0, 1, 2].map((i) => ({ tone: (i < n ? "l4" : "paper") as Tone })), { cell: 0.8, dir: "y", label: "수신 버퍼" });
     const rp = proc("rp", [8.6, 2.4, 0], "수신 프로세스", { footprint: true });
     const full = (n: number) => shelf("sbuf", [-0.4, 3.6, 0], [0, 1, 2].map((i) => ({ tone: (i < n ? "l4" : "paper") as Tone })), { cell: 0.8, label: "송신 버퍼" });

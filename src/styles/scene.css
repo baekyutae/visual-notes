@@ -8,9 +8,13 @@
   background: var(--surface); border: 1.5px solid var(--outline); border-radius: 14px; box-shadow: var(--hard-shadow);
 }
 .vn-scene:fullscreen { padding: 1rem; background: var(--paper); height: 100vh; }
-.vn-scene-head { display: flex; align-items: center; gap: .6rem; padding: .5rem .8rem; border-bottom: 1.5px solid var(--outline); min-height: 44px; }
+.vn-scene-head { display: flex; align-items: center; gap: .55rem; padding: .5rem .8rem; border-bottom: 1.5px solid var(--outline); min-height: 44px; }
 .vn-scene-title { font-size: .86rem; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vn-scene-title b { font-family: var(--font-mono); margin-right: .25rem; }
+.vn-scene-rep {
+  font-family: var(--font-mono); font-size: .64rem; font-weight: 700; padding: .1rem .4rem;
+  border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--paper-2); white-space: nowrap;
+}
 .vn-sec-nav { display: flex; align-items: center; gap: .3rem; font-family: var(--font-mono); font-size: .7rem; color: var(--muted); white-space: nowrap; }
 .vn-mini {
   width: 24px; height: 24px; border-radius: 6px; cursor: pointer; font-size: .95rem; line-height: 1;
@@ -20,9 +24,9 @@
 
 /* 무대 */
 .vn-stage {
-  position: relative; flex: 1 1 52%; min-height: 220px;
+  position: relative; flex: 1 1 54%; min-height: 220px;
   background:
-    radial-gradient(circle at 50% 45%, transparent 55%, color-mix(in srgb, var(--paper-2) 75%, transparent)),
+    radial-gradient(circle at 50% 48%, transparent 52%, color-mix(in srgb, var(--paper-2) 72%, transparent)),
     var(--paper);
 }
 .vn-stage-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -52,119 +56,175 @@
 
 /* 단계 띠 */
 .vn-steplist {
-  list-style: none; margin: 0; padding: .5rem .6rem .45rem; display: flex; gap: .15rem; overflow-x: auto;
+  list-style: none; margin: 0; padding: .55rem .7rem .5rem; display: flex; gap: 0; overflow-x: auto; overflow-y: hidden;
   border-top: 1.5px solid var(--outline); border-bottom: 1px dashed var(--line); background: var(--paper-2); scrollbar-width: thin;
 }
 .vn-steplist li { flex: 1 0 auto; position: relative; }
-.vn-steplist li + li::before { content: ""; position: absolute; left: -.15rem; right: calc(100% - .2rem); top: .78rem; height: 2px; }
+.vn-steplist li + li::before {
+  content: ""; position: absolute; left: -50%; right: 50%; top: .74rem; height: 2px;
+  background: var(--line); z-index: 0; pointer-events: none;
+}
+.vn-steplist li.past + li.past::before,
+.vn-steplist li.past + li.on::before { background: var(--l4); }
 .vn-steplist button {
-  display: flex; flex-direction: column; align-items: center; gap: .2rem; width: 100%; min-width: 3.6rem;
-  border: 0; background: none; cursor: pointer; padding: 0 .2rem; color: var(--muted);
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: .2rem; width: 100%; min-width: 3.5rem;
+  border: 0; background: none; cursor: pointer; padding: 0 .25rem; color: var(--muted);
 }
 .vn-steplist .n {
-  display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%;
+  display: grid; place-items: center; width: 1.48rem; height: 1.48rem; border-radius: 50%;
   border: 1.5px solid var(--outline); background: var(--surface); font-family: var(--font-mono); font-size: .7rem; font-weight: 700; color: var(--ink);
+  transition: transform .15s, background .15s;
 }
 .vn-steplist .t { font-size: .68rem; line-height: 1.25; white-space: nowrap; }
 .vn-steplist li.past .n { background: var(--l4-soft); }
-.vn-steplist li.on .n { background: var(--l2); color: #fff; transform: scale(1.12); }
+.vn-steplist li.on .n { background: var(--l2); color: #fff; transform: scale(1.1); box-shadow: 1.5px 1.5px 0 var(--shadow-ink); }
 .vn-steplist li.on .t { color: var(--ink); font-weight: 700; }
 
 /* 단계 설명 */
-.vn-stepcard { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: .75rem .95rem .6rem; }
+.vn-stepcard { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: .7rem .95rem .55rem; }
 .vn-step-top { display: flex; align-items: center; gap: .5rem; }
 .vn-step-no { font-family: var(--font-mono); font-size: .68rem; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
-.vn-stepcard h3 { margin: .15rem 0 .35rem; font-size: 1.08rem; font-family: var(--font-mono); letter-spacing: -.01em; }
-.vn-stepcard p { margin: 0 0 .6rem; font-size: .9rem; line-height: 1.65; }
+.vn-stepcard h3 { margin: .12rem 0 .3rem; font-size: 1.04rem; font-family: var(--font-mono); letter-spacing: -.01em; }
+.vn-stepcard p { margin: 0 0 .5rem; font-size: .88rem; line-height: 1.62; }
 .vn-key {
-  margin: 0 0 .6rem; padding: .5rem .7rem; font-size: .86rem; line-height: 1.55;
+  margin: 0 0 .5rem; padding: .45rem .7rem; font-size: .84rem; line-height: 1.5;
   border: 1.5px solid var(--outline); border-radius: 8px; background: var(--key-bg);
 }
 .vn-key span { display: block; font-family: var(--font-mono); font-size: .62rem; font-weight: 800; letter-spacing: .06em; color: var(--key); }
-.vn-changed .lbl { font-family: var(--font-mono); font-size: .64rem; font-weight: 700; letter-spacing: .05em; color: var(--muted); }
-.vn-changed ul { list-style: none; margin: .25rem 0 .5rem; padding: 0; display: grid; gap: .15rem; }
-.vn-changed li { font-size: .8rem; font-family: var(--font-mono); display: flex; gap: .4rem; align-items: baseline; }
-.vn-changed i { font-style: normal; font-weight: 800; width: .9rem; text-align: center; flex: none; }
+.vn-changed .lbl { font-family: var(--font-mono); font-size: .62rem; font-weight: 700; letter-spacing: .05em; color: var(--muted); }
+.vn-changed ul { list-style: none; margin: .2rem 0 .35rem; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem .45rem; }
+.vn-changed li {
+  font-size: .76rem; font-family: var(--font-mono); display: inline-flex; gap: .3rem; align-items: baseline;
+  padding: .1rem .45rem; border-radius: 6px; background: var(--paper-2); border: 1px solid var(--line);
+}
+.vn-changed i { font-style: normal; font-weight: 800; flex: none; }
 .vn-changed i.add { color: var(--key); } .vn-changed i.mod { color: var(--check); } .vn-changed i.del { color: var(--bad); }
-.vn-controls { display: grid; gap: .55rem; padding: .55rem 0 .2rem; border-top: 1px dashed var(--line); }
-.vn-control { display: grid; gap: .3rem; }
+
+/* 조작 바 (스크롤 밖 고정 — 토글·슬라이더가 항상 보이도록) */
+.vn-controls-bar {
+  flex: none; display: grid; gap: .45rem; padding: .55rem .9rem;
+  border-top: 1.5px dashed var(--line); background: color-mix(in srgb, var(--l2-soft) 22%, var(--surface));
+}
+.vn-control { display: grid; gap: .25rem; }
 .vn-control .lbl { font-family: var(--font-mono); font-size: .68rem; font-weight: 700; color: var(--muted); }
 .vn-control .lbl b { color: var(--ink); }
-.vn-control input[type="range"] { width: 100%; accent-color: var(--l2); }
+.vn-control input[type="range"] { width: 100%; accent-color: var(--l2); margin: 0; }
 .vn-seg { display: flex; flex-wrap: wrap; gap: .35rem; }
 .vn-seg button {
-  font-size: .78rem; padding: .26rem .58rem; border-radius: 7px; cursor: pointer;
+  font-size: .76rem; padding: .22rem .55rem; border-radius: 7px; cursor: pointer;
   border: 1.5px solid var(--outline); background: var(--surface); box-shadow: 2px 2px 0 var(--shadow-ink);
 }
 .vn-seg button[aria-checked="true"] { background: var(--l2-soft); font-weight: 700; transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow-ink); }
 
-.vn-stepnav { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .55rem .8rem; border-top: 1.5px solid var(--outline); background: var(--paper-2); }
+.vn-stepnav { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; padding: .5rem .8rem; border-top: 1.5px solid var(--outline); background: var(--paper-2); }
 .vn-stepnav .vn-btn { font-size: .8rem; }
 .vn-stepnav .vn-btn.primary { flex: 1; text-align: left; background: var(--l4-soft); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .vn-stepnav .vn-btn:disabled { opacity: .4; cursor: default; }
 .vn-hint { width: 100%; font-size: .66rem; color: var(--muted); font-family: var(--font-mono); }
 .vn-hint kbd { font-size: .62rem; }
 
-/* ---------- SVG 요소 ---------- */
+/* ---------- SVG 2.5D 요소 ---------- */
 .vn-grid path { stroke: var(--grid); stroke-width: 1; fill: none; }
 
-.vn-block polygon, .vn-slot polygon { stroke: var(--edge); stroke-width: 1.8; stroke-linejoin: round; transition: fill .35s; }
-.vn-block .foot { fill: color-mix(in srgb, var(--s) 40%, transparent); stroke: color-mix(in srgb, var(--s) 60%, var(--ink) 25%); stroke-width: 1.2; }
-.vn-block .shadow { fill: var(--shadow-ink); stroke: none; opacity: .12; }
-.vn-block.dim { opacity: .55; }
-.vn-block .alert-ring { fill: none; stroke: var(--bad); stroke-width: 3.5; animation: vn-pulse 1.2s ease-in-out infinite; }
-@keyframes vn-pulse { 50% { opacity: .2; } }
-.vn-block .icon path, .vn-block .icon ellipse { fill: none; stroke: var(--edge); stroke-width: 1.5; stroke-linecap: round; }
-.vn-block .icon rect { fill: var(--edge); }
-.vn-block .icon .led { fill: var(--l4); stroke: var(--edge); stroke-width: .8; }
-.vn-block .icon .screen { fill: color-mix(in srgb, var(--l3-soft) 70%, var(--surface)); stroke: var(--edge); stroke-width: 1.2; }
-.vn-block .icon circle { fill: none; stroke: var(--edge); stroke-width: 1.5; }
-.vn-block .icon .hole { fill: var(--edge); stroke: none; opacity: .8; }
-.is-hot .vn-block .f-top { filter: brightness(1.04); }
-.is-hot .vn-block .foot { stroke: var(--l2); stroke-width: 2; stroke-dasharray: 5 4; }
-
-/* 톤별 면 색: 윗면이 가장 밝고, 왼쪽 면이 가장 어둡다 */
+/* 톤별 기본 면 색 (명암은 StageDefs의 중립 그라데이션 오버레이로 라이트/다크 모두 정확하게 처리) */
 .t-l2 { --s: var(--l2-soft); } .t-l3 { --s: var(--l3-soft); } .t-l4 { --s: var(--l4-soft); } .t-l7 { --s: var(--l7-soft); }
 .t-req { --s: var(--l2-soft); } .t-res { --s: var(--l4-soft); } .t-bad { --s: var(--bad-soft); } .t-warn { --s: var(--warn-soft); }
 .t-neutral { --s: var(--neutral-soft); } .t-paper { --s: var(--surface); }
-.vn-block .f-top, .vn-slot .f-top { fill: var(--s); }
-.vn-block .f-right, .vn-slot .f-right { fill: color-mix(in srgb, var(--s) 86%, var(--ink) 14%); }
-.vn-block .f-left, .vn-slot .f-left { fill: color-mix(in srgb, var(--s) 72%, var(--ink) 28%); }
-.vn-slot polygon { stroke-width: 1.3; }
+
+.vn-block .f-base { fill: var(--s); stroke: none; transition: fill .35s; }
+.vn-block .outline { fill: none; stroke: var(--edge); stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
+.vn-block .crease { fill: none; stroke: var(--edge); stroke-width: 1.15; stroke-opacity: .28; stroke-linejoin: round; }
+.vn-block .crease-top { fill: none; stroke: var(--edge); stroke-width: 1.4; stroke-opacity: .55; }
+.vn-block .bevel-hi { fill: none; stroke: #fff; stroke-width: 1.25; stroke-opacity: .42; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="dark"] .vn-block .bevel-hi { stroke-opacity: .14; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vn-block .bevel-hi { stroke-opacity: .14; }
+}
+.vn-block .foot {
+  fill: color-mix(in srgb, var(--s) 28%, transparent);
+  stroke: color-mix(in srgb, var(--s) 65%, var(--edge) 25%);
+  stroke-width: 1.4;
+}
+.vn-block .shadow, .vn-shelf .shadow { fill: var(--shadow-ink); stroke: none; opacity: .16; }
+.vn-block.dim { opacity: .55; }
+.vn-block .alert-ring { fill: none; stroke: var(--bad); stroke-width: 3.2; animation: vn-pulse 1.2s ease-in-out infinite; }
+@keyframes vn-pulse { 50% { opacity: .2; } }
+
+.vn-block .icon path, .vn-block .icon ellipse { fill: none; stroke: var(--edge); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.vn-block .icon rect { fill: var(--edge); }
+.vn-block .icon .led { fill: var(--l4); stroke: var(--edge); stroke-width: .8; }
+.vn-block .icon .screen { fill: color-mix(in srgb, var(--l3-soft) 72%, var(--surface)); stroke: var(--edge); stroke-width: 1.2; }
+.vn-block .icon circle { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.vn-block .icon .hole { fill: var(--edge); stroke: none; opacity: .82; }
+.is-hot .vn-block .f-base { filter: brightness(1.03); }
+.is-hot .vn-block .foot { stroke: var(--l2); stroke-width: 2; stroke-dasharray: 5 4; }
+
+/* 블록 위 미니 게이지 바 */
+.vn-meter-pill .m-bg { fill: var(--surface); stroke: var(--edge); stroke-width: 1.5; filter: drop-shadow(2px 2px 0 var(--shadow-ink)); }
+.vn-meter-pill .m-track { fill: var(--line); }
+.vn-meter-pill .m-fill { fill: var(--l4); transition: width .25s, fill .25s; }
+.vn-meter-pill.t-warn .m-fill { fill: var(--warn); }
+.vn-meter-pill.t-bad .m-fill { fill: var(--bad); }
+.vn-meter-pill .m-txt { font-family: var(--font-mono); font-size: 9.5px; font-weight: 800; fill: var(--ink); }
+
+/* 선반(슬롯) */
+.vn-slot polygon.f-base { fill: var(--s); stroke: var(--edge); stroke-width: 1.3; stroke-linejoin: round; transition: fill .35s; }
+.vn-slot polygon.shade { stroke: none; pointer-events: none; }
 .vn-slot .slot-text { font-family: var(--font-mono); font-weight: 700; fill: var(--ink); pointer-events: none; }
 
-.vn-plate polygon { fill: color-mix(in srgb, var(--s) 45%, transparent); stroke: var(--edge); stroke-width: 1.2; stroke-dasharray: 6 5; }
+/* 바닥 판 */
+.vn-plate path { fill: color-mix(in srgb, var(--s) 36%, transparent); stroke: var(--edge); stroke-width: 1.3; stroke-dasharray: 6 5; }
 
-.vn-link .line { fill: none; stroke: var(--ink-2); stroke-width: 2.4; stroke-linecap: round; }
-.vn-link.s-dashed .line { stroke-dasharray: 6 5; stroke-width: 2; opacity: .8; }
+/* 연결선 */
+.vn-link .line { fill: none; stroke: var(--ink-2); stroke-width: 2.2; stroke-linecap: round; }
+.vn-link.s-dashed .line { stroke-dasharray: 6 5; stroke-width: 1.9; opacity: .8; }
 .vn-link.s-bad .line { stroke: var(--bad); stroke-dasharray: 3 5; }
 .vn-link.s-virtual .line { stroke: var(--l4); stroke-width: 2.6; stroke-dasharray: 10 7; animation: vn-dash 1.2s linear infinite; }
-.vn-link.s-virtual .glow { fill: none; stroke: var(--l4-soft); stroke-width: 14; stroke-linecap: round; opacity: .9; }
+.vn-link.s-virtual .glow { fill: none; stroke: var(--l4-soft); stroke-width: 14; stroke-linecap: round; opacity: .85; }
 @keyframes vn-dash { to { stroke-dashoffset: -17; } }
 
-.vn-flow .trail { fill: none; stroke: var(--surface); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
-.vn-flow .trail-dash { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 6; }
-.vn-flow .pkt { stroke: var(--edge); stroke-width: 1.8; }
-.vn-flow.t-req .pkt { fill: var(--req); } .vn-flow.t-req .trail-dash { stroke: var(--req); }
-.vn-flow.t-res .pkt { fill: var(--res); } .vn-flow.t-res .trail-dash { stroke: var(--res); }
-.vn-flow.t-bad .pkt { fill: var(--bad); } .vn-flow.t-bad .trail-dash { stroke: var(--bad); }
-.vn-flow.t-warn .pkt { fill: var(--warn); } .vn-flow.t-warn .trail-dash { stroke: var(--warn); }
-.vn-flow.t-l2 .pkt { fill: var(--l2); } .vn-flow.t-l2 .trail-dash { stroke: var(--l2); }
-.vn-flow.t-l3 .pkt { fill: var(--l3); } .vn-flow.t-l3 .trail-dash { stroke: var(--l3); }
-.vn-flow.t-l4 .pkt { fill: var(--l4); } .vn-flow.t-l4 .trail-dash { stroke: var(--l4); }
-.vn-flow.t-l7 .pkt { fill: var(--l7); } .vn-flow.t-l7 .trail-dash { stroke: var(--l7); }
-.vn-flow.t-neutral .pkt, .vn-flow.t-paper .pkt { fill: var(--surface); } .vn-flow.t-neutral .trail-dash { stroke: var(--muted); }
-.vn-flow .fail circle { fill: var(--bad); stroke: var(--edge); stroke-width: 1.6; }
-.vn-flow .fail path { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
+/* 패킷 흐름 + 방향 화살표 + 도착 펄스 */
+.vn-flow .trail { fill: none; stroke: var(--paper); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.vn-flow .trail-line { fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.vn-flow .trail-line.is-fail { stroke-dasharray: 4 5; }
+.vn-flow .pkt { stroke: var(--edge); stroke-width: 1.7; }
+.vn-flow .pkt-halo { stroke: none; opacity: .26; }
+.vn-flow .arrival-ring { fill: none; stroke-width: 2; }
+
+.vn-flow.t-req .pkt, .vn-flow.t-req .pkt-halo, .vn-arr.t-req { fill: var(--req); }
+.vn-flow.t-req .trail-line, .vn-flow.t-req .arrival-ring { stroke: var(--req); }
+.vn-flow.t-res .pkt, .vn-flow.t-res .pkt-halo, .vn-arr.t-res { fill: var(--res); }
+.vn-flow.t-res .trail-line, .vn-flow.t-res .arrival-ring { stroke: var(--res); }
+.vn-flow.t-bad .pkt, .vn-flow.t-bad .pkt-halo, .vn-arr.t-bad { fill: var(--bad); }
+.vn-flow.t-bad .trail-line, .vn-flow.t-bad .arrival-ring { stroke: var(--bad); }
+.vn-flow.t-warn .pkt, .vn-flow.t-warn .pkt-halo, .vn-arr.t-warn { fill: var(--warn); }
+.vn-flow.t-warn .trail-line, .vn-flow.t-warn .arrival-ring { stroke: var(--warn); }
+.vn-flow.t-l2 .pkt, .vn-flow.t-l2 .pkt-halo, .vn-arr.t-l2 { fill: var(--l2); }
+.vn-flow.t-l2 .trail-line, .vn-flow.t-l2 .arrival-ring { stroke: var(--l2); }
+.vn-flow.t-l3 .pkt, .vn-flow.t-l3 .pkt-halo, .vn-arr.t-l3 { fill: var(--l3); }
+.vn-flow.t-l3 .trail-line, .vn-flow.t-l3 .arrival-ring { stroke: var(--l3); }
+.vn-flow.t-l4 .pkt, .vn-flow.t-l4 .pkt-halo, .vn-arr.t-l4 { fill: var(--l4); }
+.vn-flow.t-l4 .trail-line, .vn-flow.t-l4 .arrival-ring { stroke: var(--l4); }
+.vn-flow.t-l7 .pkt, .vn-flow.t-l7 .pkt-halo, .vn-arr.t-l7 { fill: var(--l7); }
+.vn-flow.t-l7 .trail-line, .vn-flow.t-l7 .arrival-ring { stroke: var(--l7); }
+.vn-flow.t-neutral .pkt, .vn-flow.t-paper .pkt { fill: var(--surface); }
+.vn-flow.t-neutral .pkt-halo, .vn-flow.t-paper .pkt-halo, .vn-arr.t-neutral, .vn-arr.t-paper { fill: var(--ink-2); }
+.vn-flow.t-neutral .trail-line, .vn-flow.t-paper .trail-line,
+.vn-flow.t-neutral .arrival-ring, .vn-flow.t-paper .arrival-ring { stroke: var(--muted); }
+
+.vn-flow .fail circle { fill: var(--bad); stroke: var(--edge); stroke-width: 1.6; filter: drop-shadow(1.5px 1.5px 0 var(--shadow-ink)); }
+.vn-flow .fail path { stroke: #fff; stroke-width: 2.3; stroke-linecap: round; }
 
 /* 이름표 층 (항상 도형 위) */
-.vn-labels .leader { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.vn-labels .leader { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 3 3; }
+.vn-labels .leader-dot { fill: var(--muted); stroke: var(--surface); stroke-width: 1; }
 .vn-pill-l rect { fill: var(--surface); stroke: var(--edge); stroke-width: 1.6; }
 .vn-pill-l text { font-family: var(--font-mono); font-weight: 700; fill: var(--ink); }
-.vn-pill-l .sub { font-size: 10.5px; font-weight: 600; fill: var(--ink-2); }
+.vn-pill-l .sub { font-size: 10px; font-weight: 600; fill: var(--ink-2); }
 .vn-pill-l.k-node rect { filter: drop-shadow(2px 2px 0 var(--shadow-ink)); }
-.vn-pill-l.k-tag rect { fill: var(--s); }
-.vn-pill-l.k-edge rect { fill: var(--surface); stroke-width: 1.3; }
+.vn-pill-l.k-tag rect { fill: var(--s); filter: drop-shadow(1.5px 1.5px 0 var(--shadow-ink)); }
+.vn-pill-l.k-edge rect { fill: var(--surface); stroke-width: 1.4; }
 .vn-pill-l.k-edge.t-req rect { stroke: var(--req); } .vn-pill-l.k-edge.t-res rect { stroke: var(--res); }
 .vn-pill-l.k-edge.t-bad rect { stroke: var(--bad); } .vn-pill-l.k-edge.t-warn rect { stroke: var(--warn); }
 .vn-pill-l.k-edge.t-bad text { fill: var(--bad); }
@@ -195,6 +255,7 @@
   .vn-stepcard p { font-size: .82rem; line-height: 1.55; }
   .vn-step-top { display: none; }
   .vn-changed { display: none; }
+  .vn-controls-bar { padding: .35rem .6rem; }
   .vn-stepnav { padding: .3rem .5rem; }
   .vn-hint { display: none; }
 }

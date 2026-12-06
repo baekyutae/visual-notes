@@ -22,12 +22,14 @@ export type Block = {
   at: P3 | P2;
   size?: P3;            // [가로(x), 세로(y), 높이(z)]
   tone: Tone;
+  shape?: "prism" | "cylinder";
   label?: string;
   sub?: string;
   icon?: "host" | "server" | "switch" | "router" | "cloud" | "db" | "process" | "socket" | "nic" | "lb" | "firewall" | "attacker";
   emphasis?: "normal" | "dim" | "alert";
   labelPos?: "top" | "front";
   footprint?: boolean;  // 바닥에 옅은 발판
+  meter?: { value: number; max?: number; label?: string; tone?: Tone };
 };
 
 export type Slot = { text?: string; tone: Tone };
@@ -69,6 +71,8 @@ export type Tag = {
   text: string;
   tone?: Tone;
   size?: "sm" | "md";
+  anchor?: P3 | P2;     // 지시선 시작점 (해부도 범례 등)
+  align?: "center" | "left";
 };
 
 export type Plate = {

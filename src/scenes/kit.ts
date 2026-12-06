@@ -11,6 +11,10 @@ export const server = (id: string, at: P2 | P3, label?: string, o: Opt = {}): Bl
   kind: "block", id, at, size: [1.8, 1.8, 2.2], tone: "l3", icon: "server", label, ...o,
 });
 
+export const db = (id: string, at: P2 | P3, label = "DB", o: Opt = {}): Block => ({
+  kind: "block", id, at, size: [1.8, 1.8, 1.7], tone: "l7", shape: "cylinder", icon: "db", label, ...o,
+});
+
 export const sw = (id: string, at: P2 | P3, label = "스위치", o: Opt = {}): Block => ({
   kind: "block", id, at, size: [2.2, 1.3, 0.6], tone: "l2", icon: "switch", label, ...o,
 });
@@ -49,6 +53,10 @@ export const flow = (id: string, path: (P2 | P3)[], tone: Tone, label?: string, 
 
 export const tag = (id: string, at: P2 | P3, text: string, tone: Tone = "paper", o: Partial<Tag> = {}): Tag => ({
   kind: "tag", id, at, text, tone, ...o,
+});
+
+export const callout = (id: string, anchor: P2 | P3, at: P2 | P3, text: string, tone: Tone = "paper"): Tag => ({
+  kind: "tag", id, at, anchor, align: "left", text, tone, size: "sm",
 });
 
 export const shelf = (id: string, at: P2 | P3, slots: Slot[], o: Partial<Shelf> = {}): Shelf => ({

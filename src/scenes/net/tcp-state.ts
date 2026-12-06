@@ -1,7 +1,7 @@
 // 13강 TCP 세션과 상태 — 절마다 장면, 장면마다 단계.
 // 단계 하나 = 변화 하나. 바뀐 요소는 focus로 강조한다.
 import type { Block, Entity, LessonScenes, P3, SceneDef, Step, Tone } from "../types";
-import { above, attacker, baseOf, box, cable, cloud, flow, host, proc, router, server, shelf, sock, tag, topOf } from "../kit";
+import { above, attacker, baseOf, box, cable, callout, cloud, db, flow, host, proc, router, server, shelf, sock, tag, topOf } from "../kit";
 
 // ---- 공통 배역: 왼쪽 클라이언트, 오른쪽 서버, 가운데 라우터 ----
 const C = host("client", [-0.9, 5.2], "클라이언트", { labelPos: "front" });
@@ -141,7 +141,7 @@ const KER = box("kernel", [0, 0, 1.2], [5, 3.6, 0.5], "l3", undefined, { footpri
 const USR = box("user", [0, 0, 2.4], [5, 3.6, 0.35], "l7", undefined, { footprint: false });
 const P1 = proc("proc", [0.6, 1.2, 2.75], "프로세스 (나)");
 const S1 = sock("sock", [2.6, 1.25, 2.75], "소켓");
-const legend = (id: string, z: number, text: string, tone: Tone): Entity => tag(id, [7.2, -1.4, z], text, tone, { size: "sm" });
+const legend = (id: string, z: number, text: string, tone: Tone): Entity => callout(id, [5.0, 0.3, z], [6.4, -0.7, z], text, tone);
 const floors: Entity[] = [
   HW, KER, USR,
   legend("lg-user", 2.6, "유저 모드", "l7"),
@@ -482,9 +482,19 @@ const scene8: SceneDef = {
   controls: [{ kind: "range", id: "tw", label: "서버가 먼저 끊은 연결 (2MSL 안에)", min: 0, max: TOTAL - LIVE, step: 1, unit: "개" }],
   defaults: { tw: 13 },
   steps: ({ tw }) => {
-    const srv = server("server", [5.4, -0.6], "서버", { labelPos: "front" });
+    const srv = (n: number) =>
+      server("server", [5.4, -0.6], "서버", {
+        labelPos: "front",
+        emphasis: LIVE + n >= TOTAL ? "alert" : "normal",
+        meter: {
+          value: LIVE + n,
+          max: TOTAL,
+          label: `${LIVE + n}/${TOTAL}`,
+          tone: LIVE + n >= TOTAL ? "bad" : n > 0 ? "warn" : "l4",
+        },
+      });
     const newcomer = host("newcomer", [-3.6, 5.2], "새 클라이언트", { labelPos: "front" });
-    const target = topOf(srv, 0.15);
+    const target = topOf(srv(0), 0.15);
     const table = (n: number) => {
       const all = Array.from({ length: TOTAL }, (_, i) =>
         i < LIVE ? { tone: "l4" as Tone, text: "E" } : i < LIVE + n ? { tone: "warn" as Tone, text: "TW" } : { tone: "paper" as Tone },
@@ -510,7 +520,7 @@ const scene8: SceneDef = {
       {
         title: "여유 있음",
         body: "서버 소켓 16개 중 3개가 연결 중(E)이고 나머지는 비어 있다. 새 클라이언트도 바로 붙는다. (칸 수는 설명용 축소 모형이다.)",
-        entities: [srv, newcomer, ...table(0), syn(false)],
+        entities: [srv(0), newcomer, ...table(0), syn(false)],
         tiles: tiles(0),
       },
       {
@@ -518,7 +528,7 @@ const scene8: SceneDef = {
         body: "서버가 먼저 끊는 구조면 끊을 때마다 서버에 TIME_WAIT(TW)가 남는다. TIME_WAIT 소켓은 통신하지 않지만 아직 회수되지 않아 쓸 수 없다.",
         changed: [["+", "TIME_WAIT 6개"], ["~", "가용 소켓 13 → 7"]],
         focus: ["sock-a", "sock-b"],
-        entities: [srv, newcomer, ...table(6), syn(false)],
+        entities: [srv(6), newcomer, ...table(6), syn(false)],
         tiles: tiles(6),
       },
       {
@@ -530,7 +540,7 @@ const scene8: SceneDef = {
         changed: full ? [["~", "가용 소켓 0"], ["+", "새 연결 실패"]] : [["~", `TIME_WAIT ${n}개`]],
         controls: ["tw"],
         focus: full ? ["server", "sock-a", "sock-b"] : undefined,
-        entities: [{ ...srv, emphasis: full ? "alert" : "normal" }, newcomer, ...table(n), syn(full)],
+        entities: [srv(n), newcomer, ...table(n), syn(full)],
         tiles: tiles(n),
       },
     ];
@@ -587,7 +597,7 @@ const scene9: SceneDef = {
 // =========================================================================== 질의응답
 const WAS = server("was", [-0.9, 5.2], "WAS", { tone: "l3", labelPos: "front", sub: "커넥션 풀" });
 const PX = box("proxy", [2.25, 2.25, 0], [1.6, 1.6, 1.0], "neutral", "프록시 · LB", { icon: "lb" });
-const DB = server("db", [5.2, -0.9], "DB", { tone: "l7", labelPos: "front" });
+const DB = db("db", [5.2, -0.9], "DB", { labelPos: "front" });
 const sceneQa: SceneDef = {
   badge: "문답",
   steps: () => {
