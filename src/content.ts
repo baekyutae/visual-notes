@@ -1,7 +1,14 @@
 import type { Lesson, SearchEntry, Track } from "./types";
-import netTrack from "../content/net/track.json";
 
-export const tracks: Track[] = [netTrack as Track];
+const trackModules = import.meta.glob<{ default: Track }>("../content/*/track.json", { eager: true });
+
+export const tracks: Track[] = Object.values(trackModules)
+  .map((m) => m.default)
+  .sort((a, b) => {
+    const oa = a.order ?? (a.track === "net" ? 1 : 99);
+    const ob = b.order ?? (b.track === "net" ? 1 : 99);
+    return oa !== ob ? oa - ob : a.track.localeCompare(b.track);
+  });
 
 const lessonLoaders = import.meta.glob<{ default: Lesson }>("../content/*/lessons/*.json");
 

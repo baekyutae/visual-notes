@@ -25,7 +25,9 @@ export function Home() {
         <section key={t.track} className="vn-track">
           <header>
             <h2>{t.title}</h2>
-            <span className="vn-sub">{t.course} 강의 노트 · 레슨 {t.lessons.length}개</span>
+            <span className="vn-sub">
+              {t.subtitle ?? (t.course ? `${t.course} 강의 노트` : t.track)} · 레슨 {t.lessons.length}개
+            </span>
           </header>
           {t.chapters.map((ch) => (
             <div key={ch.id} className="vn-chapter">
@@ -37,9 +39,11 @@ export function Home() {
                     const r = ratio(progress, `${t.track}/${l.slug}`, l.sections.length);
                     const full = scenesFor(t.track, l.slug)?.complete;
                     return (
-                      <a key={l.slug} className={`vn-card ${l.layer}`} href={lessonHref(t.track, l.slug)}>
+                      <a key={l.slug} className={`vn-card ${l.layer ?? "neutral"}`} href={lessonHref(t.track, l.slug)}>
                         <div className="top">
-                          <span className="lec">{l.lectures.map((n) => `${n}강`).join(" · ")}</span>
+                          <span className="lec">
+                            {l.lectures?.length ? l.lectures.map((n) => `${n}강`).join(" · ") : (l.label ?? t.title)}
+                          </span>
                           {full && <span className="vn-pill">절마다 장면</span>}
                         </div>
                         <h4>{l.title}</h4>

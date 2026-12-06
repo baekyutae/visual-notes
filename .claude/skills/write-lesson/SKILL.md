@@ -1,17 +1,22 @@
 ---
 name: write-lesson
-description: visual-notes 레슨의 형식을 고르고 절마다 2.5D 장면을 설계·작성한다. "장면 만들어", "레슨 작성", "이 강의 시각화" 요청 시 사용.
+description: visual-notes 레슨의 형식을 고르고 절마다 2.5D 장면을 설계·작성·검수한다. "장면 만들어", "레슨 작성", "이 강의 시각화" 요청 시 사용.
 ---
 
-# 레슨 작성
+# 레슨 2.5D 장면 작성
 
-1. `CONTENT_GUIDE.md`를 읽는다. 특히 "학습 형식", "색", "장면" 절.
-2. 레슨 JSON(`content/{트랙}/lessons/{slug}.json`)의 절 목록과 요약을 읽고, 절마다 형식과 배지를 정한다.
-3. 장면 파일을 `src/scenes/{트랙}/{slug}.ts`에 만든다. 기준 예시는 `src/scenes/net/tcp-state.ts`(절마다 장면, `complete: true`)다.
-   - 부품은 `src/scenes/kit.ts`만 쓴다. 새 부품이 필요하면 kit에 추가한다.
-   - 같은 배역은 같은 `id`와 자리를 유지한다.
-   - 절마다 `steps`로 단계를 나눈다. 단계 하나에 변화 하나, 단계마다 `title`·`body`·`changed`를 쓴다.
-   - 먼저 단계 목록(제목만)을 정하고, 그다음 그림을 그린다.
-4. `src/scenes/registry.ts`에 등록한다. 레슨 단위 장면 하나만 있던 레슨이면 `src/scenes/net/lessons.ts`에서 빼고 새 파일로 옮긴다.
-5. `npm run check:content`와 `npm run typecheck`를 실행한다.
-6. `npm run dev`로 1280px와 390px 폭에서 이름표가 겹치지 않는지 본다.
+1. `CONTENT_GUIDE.md`, `src/scenes/types.ts`, `src/scenes/kit.ts`를 확인한다. (이미 읽은 세션에서는 다시 읽지 않는다.)
+2. 레슨 JSON(`content/{트랙}/lessons/{slug}.json`)의 절 목록·요약을 읽고, 절마다 형식과 배지(`개념·과정·비교·문제·실험·보충·문답·정리`)를 정한다.
+3. 장면 파일을 `src/scenes/{트랙}/{slug}.ts`에 작성하고 `complete: true`로 내보낸다. 기준 예시는 `src/scenes/net/tcp-state.ts`다.
+   - **부품 규칙 (`src/scenes/kit.ts`)**:
+     - 장비: `host`, `server`, `db`(3D 원통), `sw`, `router`, `cloud`, `box`, `proc`, `sock`, `attacker`, NIC는 `icon: "nic"`
+     - 계층·구조 해부 범례: `callout(id, anchor, at, text, tone)`으로 좌측 정렬 + 점선 지시선 사용
+     - 버퍼·큐·테이블·비트: `shelf` + 점유율/부하 표현 시 블록에 `meter: { value, max, label, tone }` 추가
+     - 패킷 이동: `flow` (단계당 1~2개 권장, 3개 초과 금지), 실패는 `fail: true`
+   - **레이아웃 규칙**:
+     - 한 장면에 노드 3~5개, 격자 간격 2.5~3.5칸 확보, 앞쪽 하단 노드는 `labelPos: "front"`로 겹침 방지
+     - 같은 절의 단계끼리는 같은 배역에 같은 `id`와 좌표를 유지해 제자리에서 이어지게 함
+     - 절당 2~4단계 기본, 레슨당 최소 1~2개 핵심 절에 실질적 인터랙티브 `controls`(toggle 또는 range) 포함
+4. `src/scenes/registry.ts`에 `"{트랙}/{slug}": exportName`으로 등록한다.
+5. `npm run build` (`check:content` + `typecheck` + `vite build`)를 실행해 실패 0 · 경고 0을 확인한다.
+6. `npm run check:scenes -- {트랙}/{slug}`로 헤드리스 Chromium 전수 검사를 돌려 런타임 에러·라벨/타일 겹침·텍스트 넘침이 0인지 확인한다. (여러 레슨을 작업할 때는 토큰 절감을 위해 병렬 폭발 대신 선형으로 진행하고, 작업과 검수 역할을 분리한다.)

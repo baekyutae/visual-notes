@@ -7,10 +7,10 @@
 어떤 자료든 다섯 단계를 거친다.
 
 1. **수집**: 원본의 위치·날짜·공개 여부를 `sources/{트랙}/manifest.yaml`에 적는다. 원본 파일 자체는 공개 레포에 복사하지 않는다(질문자 이름, 작업 경로가 들어 있다).
-2. **정리**: 원본을 레슨 JSON(`content/{트랙}/lessons/{slug}.json`)으로 바꾼다. 강의 노트는 `npm run ingest:net`이 한다. 노트의 인라인 SVG 그림과 실습은 그대로 옮기고, 이미지는 `작업자료/보충 그림/`의 것만 `public/figures/net/`으로 복사한다.
+2. **정리**: 원본을 레슨 JSON(`content/{트랙}/lessons/{slug}.json`)으로 바꾼다. 네트워크 강의 노트는 `npm run ingest:net`이 하고, 그 외 자료(CS·레포·면접·대화 등)는 `content/{트랙}/track.yaml`(선택)과 레슨 JSON을 만든 뒤 `npm run sync:index`로 `track.json`·`search.json`을 자동 갱신한다. 노트의 인라인 SVG 그림과 실습은 그대로 옮기고, 이미지는 `작업자료/보충 그림/`의 것만 `public/figures/net/`으로 복사한다.
 3. **형식 선택**: 아래 "학습 형식" 표에서 고른다. 한 문서 안에서 섞어도 된다.
 4. **작성**: 장면(`src/scenes/{트랙}/{slug}.ts`)과 절의 배지를 정하고, 본문을 고친다. 사람이 읽고 고친다.
-5. **검사와 배포**: `npm run check:content`가 통과하면 GitHub에 푸시한다. Vercel이 배포한다.
+5. **검사와 배포**: `npm run build` (`check:content` + `typecheck` + `vite build`)와 `npm run check:scenes -- {트랙}/{slug}`가 통과하면 GitHub에 푸시한다. Vercel이 배포한다.
 
 ## 2. 고정할 것과 자유로운 것
 

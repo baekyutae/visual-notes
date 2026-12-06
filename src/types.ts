@@ -1,11 +1,19 @@
 export type SectionMeta = { key: string; num: string; title: string; kind: "body" | "qa" };
 
 export type Section = SectionMeta & {
-  lecture: number;
+  lecture?: number;
   summary: string;
-  time: string;
+  time?: string;
   html: string;
   text: string;
+};
+
+export type LessonSource = {
+  kind: string;
+  course?: string;
+  label?: string;
+  url?: string;
+  files?: string[];
 };
 
 export type Lesson = {
@@ -13,19 +21,20 @@ export type Lesson = {
   track: string;
   chapter: string;
   title: string;
-  layer: "l2" | "l3" | "l4" | "l7";
-  lectures: number[];
+  layer?: "l2" | "l3" | "l4" | "l7";
+  lectures?: number[];
+  label?: string;
   conceptIds: string[];
-  source: { kind: string; course: string; files: string[] };
+  source: LessonSource;
   public: boolean;
   createdAt: string;
-  kicker: string;
-  noteTitle: string;
+  kicker?: string;
+  noteTitle?: string;
   lede: string;
   sections: Section[];
-  review: { q: string; a: string; lecture: number }[];
-  css: string;
-  scripts: string[];
+  review: { q: string; a: string; lecture?: number }[];
+  css?: string;
+  scripts?: string[];
   chars: number;
 };
 
@@ -33,8 +42,9 @@ export type LessonIndex = {
   slug: string;
   chapter: string;
   title: string;
-  layer: Lesson["layer"];
-  lectures: number[];
+  layer?: Lesson["layer"];
+  lectures?: number[];
+  label?: string;
   lede: string;
   chars: number;
   sections: SectionMeta[];
@@ -43,7 +53,9 @@ export type LessonIndex = {
 export type Track = {
   track: string;
   title: string;
-  course: string;
+  course?: string;
+  subtitle?: string;
+  order?: number;
   chapters: { id: string; title: string }[];
   lessons: LessonIndex[];
 };
