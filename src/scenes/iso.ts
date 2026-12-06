@@ -81,8 +81,8 @@ export function fitView(entities: Entity[]): [number, number, number, number] {
   if (!pts.length) return [-200, -150, 400, 300];
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
-  const padX = 92;
-  const padY = 44;
+  const padX = 40;
+  const padY = 40;
   let minX = Math.min(...xs) - padX;
   let maxX = Math.max(...xs) + padX;
   let minY = Math.min(...ys) - padY;

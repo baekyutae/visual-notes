@@ -1,5 +1,8 @@
-// 장면(scene) 정의 형식. 장면은 "그 절을 읽을 때 오른쪽에 보이는 그림 한 장"이다.
-// 같은 레슨 안에서 id가 같은 요소는 장면이 바뀔 때 제자리에서 움직이며 이어진다.
+// 장면(scene) 정의 형식.
+//
+// 절 하나 = 장면 하나 = 단계(step) 여러 개. 단계 하나는 "변화 하나"만 보여 준다.
+// 같은 절 안에서 id가 같은 요소는 단계가 바뀔 때 제자리에서 이어진다.
+// 원칙은 CONTENT_GUIDE.md "장면" 절과 docs/planning.md "장면 설계 원칙"을 따른다.
 
 /** 월드 좌표. x는 화면 오른쪽 아래, y는 왼쪽 아래, z는 위로 간다. 단위는 격자 한 칸. */
 export type P2 = [number, number];
@@ -13,9 +16,6 @@ export type Tone =
 
 export type Badge = "개념" | "과정" | "비교" | "문제" | "실험" | "보충" | "문답" | "정리";
 
-/** 한 주기(cycle) 안에서 [시작, 끝] 비율. 0~1. */
-export type Window = [number, number];
-
 export type Block = {
   kind: "block";
   id: string;
@@ -27,6 +27,7 @@ export type Block = {
   icon?: "host" | "server" | "switch" | "router" | "cloud" | "db" | "process" | "socket" | "nic" | "lb" | "firewall" | "attacker";
   emphasis?: "normal" | "dim" | "alert";
   labelPos?: "top" | "front";
+  footprint?: boolean;  // 바닥에 옅은 발판
 };
 
 export type Slot = { text?: string; tone: Tone };
@@ -36,7 +37,7 @@ export type Shelf = {
   at: P3 | P2;
   slots: Slot[];
   dir?: "x" | "y";
-  cell?: number;          // 칸 크기 (기본 0.7)
+  cell?: number;          // 칸 크기 (기본 0.8)
   label?: string;
 };
 
@@ -50,27 +51,23 @@ export type Link = {
   label?: string;
 };
 
+/** 패킷 이동. 점은 경로를 따라 반복해서 움직이고, 이름표는 경로 가운데에 고정된다. */
 export type Flow = {
   kind: "flow";
   id: string;
   path: (P3 | P2)[];
   tone: Tone;
   label?: string;
-  cycle?: number;         // 주기(초). 기본 3
-  window?: Window;        // 주기 안에서 움직이는 구간. 기본 [0, 1]
-  shape?: "packet" | "dot";
-  fail?: boolean;         // 끝에서 X 표시
+  dur?: number;           // 한 번 이동하는 데 걸리는 시간(초). 기본 1.8
+  fail?: boolean;         // 끝에서 멈추고 X 표시
 };
 
 export type Tag = {
   kind: "tag";
   id: string;
   at: P3 | P2;
-  text?: string;
+  text: string;
   tone?: Tone;
-  /** 주기에 맞춰 글자가 바뀌는 상태 표시. text 대신 쓴다. */
-  timeline?: { at: Window; text: string; tone?: Tone }[];
-  cycle?: number;
   size?: "sm" | "md";
 };
 
@@ -87,25 +84,36 @@ export type Entity = Block | Shelf | Link | Flow | Tag | Plate;
 
 export type Tile = { label: string; value: string; tone?: Tone };
 
+/** 단계에서 바뀐 것. + 추가, ~ 변경, − 제거 */
+export type Change = ["+" | "~" | "-", string];
+
 export type Control =
   | { kind: "toggle"; id: string; label: string; options: { value: string; label: string }[] }
   | { kind: "range"; id: string; label: string; min: number; max: number; step?: number; unit?: string };
 
 export type Params = Record<string, string | number>;
 
-export type Frame = {
+export type Step = {
+  /** 단계 이름. 단계 바에 짧게 보인다 (2~8자 권장). */
+  title: string;
+  /** 지금 일어나는 일. 1~3문장. 첫 문장이 이 단계의 결론이다. */
+  body: string;
+  /** 외울 것 한 문장 (선택) */
+  key?: string;
+  changed?: Change[];
   entities: Entity[];
+  /** 이 단계에서 주목할 요소 id. 지정하면 나머지 블록·선반·선은 흐려진다. */
+  focus?: string[];
   tiles?: Tile[];
-  /** 화면 낭독기와 그림 아래 설명 줄에 쓰는 문장. 조작 값에 따라 바뀔 수 있다. */
-  caption: string;
-  view?: [number, number, number, number];
+  /** 이 단계에서만 보이는 조작 장치 id (SceneDef.controls 중에서) */
+  controls?: string[];
 };
 
 export type SceneDef = {
   badge: Badge;
   controls?: Control[];
   defaults?: Params;
-  build: (params: Params) => Frame;
+  steps: (params: Params) => Step[];
 };
 
 export type LessonScenes = {

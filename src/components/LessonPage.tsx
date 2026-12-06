@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { findLesson } from "../content";
 import { loadLesson, readingMinutes } from "../content";
 import { lessonHref, replaceSection, type Route } from "../router";
@@ -8,6 +8,7 @@ import type { Lesson, Section } from "../types";
 import { ScenePanel } from "./ScenePanel";
 import { Review } from "./Review";
 import { badgeClass } from "./badge";
+import { SplitGutter, useSplit } from "./SplitGutter";
 
 type Found = NonNullable<ReturnType<typeof findLesson>>;
 
@@ -36,6 +37,8 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
     route.section && keys.includes(route.section) ? route.section : keys[0],
   );
   const docRef = useRef<HTMLDivElement>(null);
+  const lessonRef = useRef<HTMLDivElement>(null);
+  const [split, setSplit] = useSplit();
   const lockUntil = useRef(0);
   const id = `${lesson.track}/${lesson.slug}`;
   const scenes = scenesFor(lesson.track, lesson.slug);
@@ -126,7 +129,7 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
   const activeSection = lesson.sections.find((s) => s.key === active) ?? lesson.sections[0];
 
   return (
-    <div className="vn-lesson">
+    <div className="vn-lesson" ref={lessonRef} style={{ "--split": split } as CSSProperties}>
       {lesson.css && <style>{lesson.css}</style>}
       <div className="vn-doc" ref={docRef}>
         <header className="vn-lesson-head">
@@ -171,6 +174,7 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
           </nav>
         </footer>
       </div>
+      <SplitGutter container={lessonRef} split={split} onChange={setSplit} />
       <ScenePanel
         track={lesson.track}
         slug={lesson.slug}

@@ -119,11 +119,20 @@ code { font-family: var(--font-mono); font-size: .88em; }
 .vn-foot { margin-top: 3rem; font-size: .8rem; color: var(--muted); }
 
 /* ---------- 레슨 ---------- */
+/* 문서 | 손잡이 | 장면. 문서 열의 몫(--split)은 손잡이로 바꾼다. */
 .vn-lesson {
-  display: grid; grid-template-columns: minmax(0, 44rem) minmax(360px, 1fr); gap: 2.4rem;
-  padding: 0 1.6rem 0 2.2rem; max-width: 104rem;
+  --split: .5;
+  display: grid; grid-template-columns: minmax(0, calc(var(--split) * (100% - 18px))) 18px minmax(0, 1fr);
+  padding: 0 1.2rem 0 1.8rem;
 }
-.vn-doc { padding: 2rem 0 6rem; min-width: 0; }
+.vn-doc { padding: 2rem .9rem 6rem 0; min-width: 0; }
+.vn-doc > * { max-width: 60rem; }
+.vn-gutter { position: sticky; top: 56px; height: calc(100vh - 56px); display: grid; place-items: center; cursor: col-resize; touch-action: none; outline-offset: -2px; }
+.vn-gutter .grip { width: 6px; height: 56px; border-radius: 3px; border: 1.5px solid var(--outline); background: var(--surface); transition: height .15s, background .15s; }
+.vn-gutter::before { content: ""; position: absolute; top: .9rem; bottom: .9rem; left: 50%; width: 1px; background: var(--line); }
+.vn-gutter:hover .grip, .vn-gutter.on .grip, .vn-gutter:focus-visible .grip { height: 88px; background: var(--l2-soft); }
+.vn-gutter .grip { position: relative; }
+body.vn-resizing { cursor: col-resize; user-select: none; }
 .vn-kicker { font-family: var(--font-mono); font-size: .76rem; font-weight: 700; color: var(--accent); letter-spacing: .02em; }
 .vn-lesson-head h1 { font-size: 2rem; line-height: 1.25; margin: .35rem 0 .7rem; letter-spacing: -.02em; }
 .vn-lede { font-size: 1.04rem; color: var(--ink-2); margin: 0 0 1.2rem; line-height: 1.75; }
@@ -217,7 +226,6 @@ code { font-family: var(--font-mono); font-size: .88em; }
   .route-lesson .vn-side.open { transform: none; }
   .route-lesson .vn-scrim { display: block; position: fixed; inset: 56px 0 0 0; z-index: 35; background: rgba(20, 16, 10, .3); opacity: 0; pointer-events: none; transition: opacity .2s; }
   .route-lesson .vn-scrim.show { opacity: 1; pointer-events: auto; }
-  .vn-lesson { grid-template-columns: minmax(0, 42rem) minmax(380px, 1fr); }
 }
 @media (max-width: 1240px) {
   .vn-body { grid-template-columns: minmax(0, 1fr); }
@@ -229,14 +237,15 @@ code { font-family: var(--font-mono); font-size: .88em; }
   .vn-side.open { transform: none; }
   .vn-scrim { display: block; position: fixed; inset: 56px 0 0 0; z-index: 35; background: rgba(20, 16, 10, .3); opacity: 0; pointer-events: none; transition: opacity .2s; }
   .vn-scrim.show { opacity: 1; pointer-events: auto; }
-  .vn-lesson { padding: 0 1.2rem 0 1.4rem; gap: 1.6rem; grid-template-columns: minmax(0, 38rem) minmax(340px, 1fr); }
+  .vn-lesson { padding: 0 .9rem 0 1.2rem; }
 }
 @media (max-width: 960px) {
-  html { scroll-padding-top: calc(56px + 46vh); }
+  html { scroll-padding-top: calc(56px + 58vh); }
   .vn-crumb { display: none; }
   .vn-lesson { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0; gap: 0; }
+  .vn-gutter { display: none; }
   .vn-doc { padding: 1.2rem 1rem 5rem; }
-  .vn-section, .vn-review { scroll-margin-top: calc(56px + 46vh); }
+  .vn-section, .vn-review { scroll-margin-top: calc(56px + 58vh); }
   .vn-lesson-head h1 { font-size: 1.6rem; }
   .vn-home { padding: 1.4rem 1rem 3rem; }
   .vn-hero { flex-direction: column; padding: 1.2rem; }

@@ -113,22 +113,31 @@ try {
     }
     const defs = [...Object.entries(scenes.sections), ["fallback", scenes.fallback]];
     for (const [key, def] of defs) {
+      const controlIds = new Set((def.controls ?? []).map((c) => c.id));
       for (const params of combos(def)) {
         const where = `${id} 장면 ${key} ${JSON.stringify(params)}`;
-        let frame;
+        let steps;
         try {
-          frame = def.build(params);
+          steps = def.steps(params);
         } catch (e) {
           fail(where, `장면을 만들다 오류: ${e.message}`);
           continue;
         }
-        if (!frame.caption || frame.caption.length < 15) fail(where, "장면 설명 문장(화면 낭독용)이 없다");
-        const ids = new Set();
-        for (const e of frame.entities) {
-          const k = `${e.kind}:${e.id}`;
-          if (ids.has(k)) fail(where, `요소 id "${k}"가 중복된다`);
-          ids.add(k);
-        }
+        if (!steps.length) fail(where, "단계가 없다");
+        steps.forEach((st, i) => {
+          const w = `${where} 단계 ${i + 1}`;
+          if (!st.title) fail(w, "단계 이름이 없다");
+          if (!st.body || st.body.length < 15) fail(w, "단계 설명 문장(화면 낭독용)이 없다");
+          const ids = new Set();
+          for (const e of st.entities) {
+            const k = `${e.kind}:${e.id}`;
+            if (ids.has(k)) fail(w, `요소 id "${k}"가 중복된다`);
+            ids.add(k);
+          }
+          for (const f of st.focus ?? []) if (![...ids].some((k) => k.endsWith(`:${f}`))) fail(w, `focus "${f}"에 해당하는 요소가 없다`);
+          for (const c of st.controls ?? []) if (!controlIds.has(c)) fail(w, `조작 장치 "${c}"가 정의되지 않았다`);
+          if (st.entities.filter((e) => e.kind === "flow").length > 3) warn(w, "패킷 흐름이 3개를 넘는다. 단계 하나에는 변화 하나만 둔다");
+        });
       }
     }
   }

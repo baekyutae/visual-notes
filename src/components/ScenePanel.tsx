@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { sceneFor } from "../scenes/registry";
 import { Stage } from "../scenes/Stage";
-import type { Control, Params } from "../scenes/types";
+import type { Control, Params, Tone } from "../scenes/types";
 import type { Section } from "../types";
 import { badgeClass } from "./badge";
 
@@ -15,25 +15,51 @@ type Props = {
   onStep: (delta: number) => void;
 };
 
+const TONE_NAME: Partial<Record<Tone, string>> = {
+  req: "보내는 요청", res: "응답", bad: "오류 · 공격", warn: "주의 · 재전송",
+  l2: "L2", l3: "L3", l4: "L4", l7: "애플리케이션", neutral: "신호",
+};
+
 export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Props) {
   const def = sceneFor(track, slug, active.key);
   const [params, setParams] = useState<Record<string, Params>>({});
+  const [stepIdx, setStepIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const enterAtEnd = useRef(false);
   const reduced = useReducedMotion() ?? false;
   const svgRef = useRef<SVGSVGElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   const p = useMemo(() => ({ ...(def?.defaults ?? {}), ...(params[active.key] ?? {}) }), [def, params, active.key]);
-  const frame = useMemo(() => def?.build(p), [def, p]);
+  const steps = useMemo(() => def?.steps(p) ?? [], [def, p]);
+  const idx = Math.min(stepIdx, Math.max(steps.length - 1, 0));
+  const step = steps[idx];
 
-  // 장면이나 조작 값이 바뀌면 패킷 시계를 0으로 되돌려 순서를 맞춘다.
+  // 절이 바뀌면 첫 단계(이전 절로 돌아온 경우에는 마지막 단계)부터
+  useEffect(() => {
+    setStepIdx(enterAtEnd.current ? Number.MAX_SAFE_INTEGER : 0);
+    enterAtEnd.current = false;
+  }, [active.key]);
+
+  // 단계가 바뀌면 패킷 시계를 0으로 되돌린다.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     svg.setCurrentTime(0);
     if (paused || reduced) svg.pauseAnimations();
     else svg.unpauseAnimations();
-  }, [frame, paused, reduced]);
+  }, [step, paused, reduced]);
+
+  const go = (delta: number) => {
+    const next = idx + delta;
+    if (next >= 0 && next < steps.length) {
+      setStepIdx(next);
+      return;
+    }
+    const s = sections.findIndex((x) => x.key === active.key);
+    if (delta < 0 && s > 0) enterAtEnd.current = true;
+    onStep(delta);
+  };
 
   const replay = () => {
     const svg = svgRef.current;
@@ -50,18 +76,18 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
     else el.requestFullscreen?.();
   };
 
-  // 키보드: ←/→ 절 이동, R 다시 재생, Space 일시정지, F 전체 화면
+  // 키보드: ←/→ 단계(끝에서는 다음 절), R 다시 재생, Space 일시정지, F 전체 화면
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (t.closest("input, textarea, select, [contenteditable], .vn-search, .lab")) return;
+      if (t.closest("input, textarea, select, [contenteditable], .vn-search, .lab, .vn-gutter")) return;
       if (e.key === "ArrowRight") {
         e.preventDefault();
-        onStep(1);
+        go(1);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        onStep(-1);
+        go(-1);
       } else if (e.key === "r" || e.key === "R") {
         replay();
       } else if (e.key === " " && !t.closest("button, a, summary")) {
@@ -78,7 +104,12 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
   const setParam = (id: string, value: string | number) =>
     setParams((all) => ({ ...all, [active.key]: { ...(all[active.key] ?? {}), [id]: value } }));
 
-  const idx = sections.findIndex((s) => s.key === active.key);
+  const secIdx = sections.findIndex((s) => s.key === active.key);
+  const controls = (def?.controls ?? []).filter((c) => step?.controls?.includes(c.id));
+  const legend = step
+    ? [...new Set(step.entities.filter((e) => e.kind === "flow").map((e) => (e.kind === "flow" ? e.tone : "neutral")))].filter((t) => TONE_NAME[t])
+    : [];
+  const nextTitle = steps[idx + 1]?.title ?? sections[secIdx + 1]?.title;
 
   return (
     <aside className="vn-scene" aria-label="장면" ref={panelRef}>
@@ -88,73 +119,110 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
           <span className="vn-scene-title">
             <b>{active.num}</b> {active.title}
           </span>
+          <span className="vn-sec-nav">
+            <button className="vn-mini" onClick={() => onJump(sections[secIdx - 1]?.key)} disabled={secIdx <= 0} aria-label="이전 절">‹</button>
+            <span>절 {secIdx + 1}/{sections.length}</span>
+            <button className="vn-mini" onClick={() => onJump(sections[secIdx + 1]?.key)} disabled={secIdx >= sections.length - 1} aria-label="다음 절">›</button>
+          </span>
         </div>
+
         <div className="vn-stage">
-          {frame ? (
-            <Stage ref={svgRef} frame={frame} reduced={reduced} />
-          ) : (
-            <div className="vn-stage-empty">이 레슨의 장면은 아직 없다.</div>
+          {step ? <Stage ref={svgRef} step={step} reduced={reduced} /> : <div className="vn-stage-empty">이 절의 장면은 아직 없다.</div>}
+          {step?.tiles && step.tiles.length > 0 && (
+            <div className="vn-tiles">
+              {step.tiles.map((t) => (
+                <div key={t.label} className={`vn-tile t-${t.tone ?? "paper"}`}>
+                  <span>{t.label}</span>
+                  <b>{t.value}</b>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="vn-stage-tools">
+            <button className="vn-tool" onClick={replay} title="다시 재생 (R)">
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              다시
+            </button>
+            <button className="vn-tool" onClick={() => setPaused((v) => !v)} title="일시정지 (Space)">
+              {paused ? "재생" : "정지"}
+            </button>
+            <button className="vn-tool vn-fs" onClick={fullscreen} title="전체 화면 (F)" aria-label="전체 화면">
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          </div>
+          {legend.length > 0 && (
+            <div className="vn-legend">
+              {legend.map((t) => (
+                <span key={t}>
+                  <i className={`t-${t}`} />
+                  {TONE_NAME[t]}
+                </span>
+              ))}
+            </div>
           )}
         </div>
-        {frame && (
-          <p className="vn-caption" aria-live="polite">
-            {frame.caption}
-          </p>
-        )}
-        {frame?.tiles && frame.tiles.length > 0 && (
-          <div className="vn-tiles">
-            {frame.tiles.map((t) => (
-              <div key={t.label} className={`vn-tile t-${t.tone ?? "paper"}`}>
-                <span>{t.label}</span>
-                <b>{t.value}</b>
-              </div>
-            ))}
-          </div>
-        )}
-        {def?.controls && (
-          <div className="vn-controls">
-            {def.controls.map((c) => (
-              <ControlView key={c.id} c={c} value={p[c.id]} onChange={(v) => setParam(c.id, v)} />
-            ))}
-          </div>
-        )}
-        <div className="vn-stepbar">
-          <button className="vn-icon-btn" onClick={() => onStep(-1)} disabled={idx <= 0} aria-label="이전 절" title="이전 절 (←)">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-          <ol className="vn-steps" aria-label="절">
-            {sections.map((s, i) => (
-              <li key={s.key}>
-                <button
-                  className={`${s.key === active.key ? "on" : ""} ${i < idx ? "past" : ""}`}
-                  onClick={() => onJump(s.key)}
-                  aria-label={`${s.num} ${s.title}`}
-                  aria-current={s.key === active.key ? "step" : undefined}
-                  title={`${s.num} ${s.title}`}
-                />
+
+        {steps.length > 1 && (
+          <ol className="vn-steplist" aria-label="이 절의 단계">
+            {steps.map((s, i) => (
+              <li key={i} className={i === idx ? "on" : i < idx ? "past" : ""}>
+                <button onClick={() => setStepIdx(i)} aria-current={i === idx ? "step" : undefined}>
+                  <span className="n">{i + 1}</span>
+                  <span className="t">{s.title}</span>
+                </button>
               </li>
             ))}
           </ol>
-          <button className="vn-icon-btn" onClick={() => onStep(1)} disabled={idx >= sections.length - 1} aria-label="다음 절" title="다음 절 (→)">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-          <span className="vn-step-count">
-            {idx + 1}/{sections.length}
-          </span>
-          <span className="vn-gap" />
-          <button className="vn-icon-btn" onClick={() => setPaused((v) => !v)} aria-label={paused ? "재생" : "일시정지"} title="일시정지 (Space)">
-            {paused ? (
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
-            ) : (
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" /></svg>
+        )}
+
+        {step && (
+          <div className="vn-stepcard" aria-live="polite">
+            <div className="vn-step-top">
+              <span className="vn-step-no">
+                단계 {idx + 1} / {steps.length}
+              </span>
+            </div>
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+            {step.key && (
+              <div className="vn-key">
+                <span>핵심</span>
+                {step.key}
+              </div>
             )}
+            {step.changed && step.changed.length > 0 && (
+              <div className="vn-changed">
+                <span className="lbl">바뀐 것</span>
+                <ul>
+                  {step.changed.map(([op, text], i) => (
+                    <li key={i}>
+                      <i className={op === "+" ? "add" : op === "-" ? "del" : "mod"}>{op === "-" ? "−" : op}</i>
+                      {text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {controls.length > 0 && (
+              <div className="vn-controls">
+                {controls.map((c) => (
+                  <ControlView key={c.id} c={c} value={p[c.id]} onChange={(v) => setParam(c.id, v)} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="vn-stepnav">
+          <button className="vn-btn" onClick={() => go(-1)} disabled={idx === 0 && secIdx === 0}>
+            ← 이전
           </button>
-          <button className="vn-icon-btn" onClick={replay} aria-label="다시 재생" title="다시 재생 (R)">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <button className="vn-btn primary" onClick={() => go(1)} disabled={idx >= steps.length - 1 && secIdx >= sections.length - 1}>
+            {idx < steps.length - 1 ? `다음: ${nextTitle}` : nextTitle ? `다음 절: ${nextTitle}` : "끝"} →
           </button>
-          <button className="vn-icon-btn vn-fs" onClick={fullscreen} aria-label="전체 화면" title="전체 화면 (F)">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
+          <span className="vn-hint">
+            <kbd>←</kbd> <kbd>→</kbd> 단계 · <kbd>R</kbd> 다시 · <kbd>Space</kbd> 정지
+          </span>
         </div>
       </div>
     </aside>
