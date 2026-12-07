@@ -175,7 +175,7 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
   );
 
   // 직전 단계의 요소 목록과 카메라 틀. 렌더 중에는 읽기만 하고 커밋 뒤에 갱신한다.
-  const prev = useRef<{ keys: Set<string>; cam: Box | null }>({ keys: new Set(), cam: null });
+  const prev = useRef<{ keys: Set<string>; cam: Box | null; stage: { w: number; h: number } | null }>({ keys: new Set(), cam: null, stage: null });
   const cam = useMemo(() => frameCamera(content, stage, prev.current.cam), [content, stage]);
   const camMoved = !!prev.current.cam && !sameBox(prev.current.cam, cam);
   const timing = useMemo(
@@ -184,10 +184,13 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
     [sorted, reduced],
   );
   useEffect(() => {
-    prev.current = { keys: new Set(sorted.map(entityKey)), cam };
-  }, [sorted, cam]);
+    prev.current = { keys: new Set(sorted.map(entityKey)), cam, stage };
+  }, [sorted, cam, stage]);
 
   const moveT = { duration: reduced ? 0 : timing.moveDur, delay: timing.move, ease: EASE };
+  // 무대 크기가 바뀐 경우(첫 측정·창 크기 조절·전체 화면)에는 카메라를 즉시 맞춘다.
+  const resized = !prev.current.stage || prev.current.stage.w !== stage.w || prev.current.stage.h !== stage.h;
+  const camT = resized ? { duration: 0 } : moveT;
 
   return (
     <motion.svg
@@ -197,7 +200,7 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
       aria-label={`${step.title}. ${step.body}`}
       initial={false}
       animate={{ viewBox: cam.join(" ") }}
-      transition={moveT}
+      transition={camT}
       preserveAspectRatio="xMidYMid meet"
     >
       <StageDefs uid={uid} view={cam} />
@@ -584,15 +587,18 @@ function Pill({ text, sub, tone, kind, w, h }: { text: string; sub?: string; ton
 // ---------------------------------------------------------------- 블록 (둥근 프리즘 & 원통)
 
 type BlockProps = { b: Block; uid: string; delay: number; reduced: boolean };
+type ShapeProps = BlockProps & { size: number[] };
 
+/** 크기 보간은 여기서 한다. 같은 id가 프리즘↔원통으로 바뀌어도 크기가 끊기지 않게. */
 function BlockView(props: BlockProps) {
-  const { b } = props;
-  if (b.shape === "cylinder" || b.icon === "db") return <CylinderView {...props} />;
-  return <PrismView {...props} />;
+  const { b, delay, reduced } = props;
+  const cyl = b.shape === "cylinder" || b.icon === "db";
+  const size = useTween(b.size ?? (cyl ? [1.7, 1.7, 1.8] : [1.4, 1.4, 1]), delay, reduced);
+  return cyl ? <CylinderView {...props} size={size} /> : <PrismView {...props} size={size} />;
 }
 
-function PrismView({ b, uid, delay, reduced }: BlockProps) {
-  const [w, d, h] = useTween(b.size ?? [1.4, 1.4, 1], delay, reduced);
+function PrismView({ b, uid, delay, reduced, size }: ShapeProps) {
+  const [w, d, h] = size;
   const T0 = proj([0, 0, h]);
   const T1 = proj([w, 0, h]);
   const T2 = proj([w, d, h]);
@@ -659,8 +665,8 @@ function DownMark({ w, d, h }: { w: number; d: number; h: number }) {
   );
 }
 
-function CylinderView({ b, uid, delay, reduced }: BlockProps) {
-  const [w, d, h] = useTween(b.size ?? [1.7, 1.7, 1.8], delay, reduced);
+function CylinderView({ b, uid, delay, reduced, size }: ShapeProps) {
+  const [w, d, h] = size;
   const [tx, ty] = proj([w / 2, d / 2, h]);
   const [bx, by] = proj([w / 2, d / 2, 0]);
   const rx = ((w + d) / 2) * CX * 0.48;
@@ -927,7 +933,9 @@ function LinkView({ l, drawDelay, moveT }: { l: Link; drawDelay: number | null; 
   return (
     <g className={`vn-link s-${style} t-${l.tone ?? "neutral"}`}>
       {style === "virtual" && <motion.path initial={false} animate={{ d }} transition={moveT} className="glow" />}
+      {/* 그리기 연출은 pathLength·dasharray를 남기므로, 스타일이 바뀌면 key로 새로 만들어 CSS 점선이 다시 먹게 한다. */}
       <motion.path
+        key={style}
         className="line"
         initial={draw ? { d, pathLength: 0 } : false}
         animate={draw ? { d, pathLength: 1 } : { d }}
@@ -964,8 +972,9 @@ function FlowView({ f, reduced, drawDelay, start }: FlowProps) {
       exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.2 } }}
       transition={{ duration: reduced ? 0 : 0.2, delay: drawDelay ?? 0 }}
     >
-      <motion.path d={fullD} className="trail" {...lineIn} />
-      <motion.path d={fullD} className={`trail-line ${f.fail ? "is-fail" : ""}`} {...lineIn} />
+      <motion.path key={`t${f.fail ? 1 : 0}`} d={fullD} className="trail" {...lineIn} />
+      {/* fail로 바뀌면 key로 새로 만들어 그리기 연출이 남긴 pathLength가 점선을 덮지 않게 한다. */}
+      <motion.path key={`l${f.fail ? 1 : 0}`} d={fullD} className={`trail-line ${f.fail ? "is-fail" : ""}`} {...lineIn} />
       {!f.fail && (
         <motion.g
           initial={draw ? { opacity: 0 } : false}

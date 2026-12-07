@@ -8,6 +8,7 @@
   background: var(--surface); border: 1.5px solid var(--outline); border-radius: 14px; box-shadow: var(--hard-shadow);
 }
 .vn-scene:fullscreen { padding: 1rem; background: var(--paper); height: 100vh; }
+.vn-scene:fullscreen .vn-stage { flex-basis: 70%; } /* 전체 화면에서는 늘어난 높이를 무대에 더 준다 */
 .vn-scene-head { display: flex; align-items: center; gap: .55rem; padding: .5rem .8rem; border-bottom: 1.5px solid var(--outline); min-height: 44px; }
 .vn-scene-title { font-size: .86rem; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vn-scene-title b { font-family: var(--font-mono); margin-right: .25rem; }
@@ -168,7 +169,7 @@
 /* 블록 위 미니 게이지 바 */
 .vn-meter-pill .m-bg { fill: var(--surface); stroke: var(--edge); stroke-width: 1.5; filter: drop-shadow(2px 2px 0 var(--shadow-ink)); }
 .vn-meter-pill .m-track { fill: var(--line); }
-.vn-meter-pill .m-fill { fill: var(--l4); transition: width .25s, fill .25s; }
+.vn-meter-pill .m-fill { fill: var(--l4); transition: fill .25s; } /* 폭은 Stage의 useTween이 프레임마다 보간한다 */
 .vn-meter-pill.t-warn .m-fill { fill: var(--warn); }
 .vn-meter-pill.t-bad .m-fill { fill: var(--bad); }
 .vn-meter-pill .m-txt { font-family: var(--font-mono); font-size: 9.5px; font-weight: 800; fill: var(--ink); }

@@ -20,6 +20,9 @@ const TONE_NAME: Partial<Record<Tone, string>> = {
   l2: "L2", l3: "L3", l4: "L4", l7: "애플리케이션", neutral: "신호",
 };
 
+/** 정지 상태에서 패킷 시계를 멈춰 둘 시각(초). Stage의 가장 늦은 패킷 출발 시각보다 뒤여야 한다. */
+const PAUSED_AT = 2.4;
+
 export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Props) {
   const lessonScenes = scenesFor(track, slug);
   const def = sceneFor(track, slug, active.key);
@@ -45,10 +48,11 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
   }, [def]);
 
   // 단계가 바뀌면 패킷 시계를 0으로 되돌린다.
+  // 새 흐름의 패킷은 선이 다 그려진 뒤(최대 약 2초) 출발하므로, 정지 상태에서는 그 뒤 시점에 멈춰 패킷이 보이게 한다.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
-    svg.setCurrentTime(0);
+    svg.setCurrentTime(paused && !reduced ? PAUSED_AT : 0);
     if (paused || reduced) svg.pauseAnimations();
     else svg.unpauseAnimations();
   }, [step, paused, reduced]);
