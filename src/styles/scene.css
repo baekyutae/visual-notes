@@ -58,7 +58,16 @@ body.vn-resizing-v { cursor: row-resize; user-select: none; }
     radial-gradient(circle at 50% 48%, transparent 52%, color-mix(in srgb, var(--paper-2) 72%, transparent)),
     var(--paper);
 }
-.vn-stage-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vn-stage-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.vn-stage-svg.is-panning { cursor: grabbing; }
+/* 화면 맞춤(자동 복귀) 버튼: 확대·이동했을 때만 왼쪽 아래에 뜬다 */
+.vn-view-reset {
+  position: absolute; right: .6rem; bottom: .5rem; z-index: 3; display: inline-flex; align-items: center; gap: .3rem;
+  height: 26px; padding: 0 .5rem; font-size: .72rem; font-family: var(--font-mono); cursor: pointer;
+  border: 1.5px solid var(--outline); border-radius: 7px; background: var(--surface); color: var(--ink); box-shadow: 2px 2px 0 var(--shadow-ink);
+}
+.vn-view-reset:hover { background: var(--l2-soft); }
+.vn-view-reset:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow-ink); }
 .vn-stage-empty { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: .9rem; }
 .vn-tiles { position: absolute; top: .6rem; left: .6rem; right: 9.5rem; display: flex; flex-wrap: wrap; gap: .35rem; pointer-events: none; }
 .vn-tile {
