@@ -20,13 +20,14 @@ export type Block = {
   kind: "block";
   id: string;
   at: P3 | P2;
-  size?: P3;            // [가로(x), 세로(y), 높이(z)]
+  size?: P3;            // [가로(x), 세로(y), 높이(z)]. 같은 id에서 바꾸면 크기가 이어서 변한다.
   tone: Tone;
   shape?: "prism" | "cylinder";
   label?: string;
   sub?: string;
   icon?: "host" | "server" | "switch" | "router" | "cloud" | "db" | "process" | "socket" | "nic" | "lb" | "firewall" | "attacker";
-  emphasis?: "normal" | "dim" | "alert";
+  /** dim 흐림 · alert 경고 고리 · down 멈춤(회색 + X). 같은 id에서 바꾸면 색이 이어서 바뀐다. */
+  emphasis?: "normal" | "dim" | "alert" | "down";
   labelPos?: "top" | "front";
   footprint?: boolean;  // 바닥에 옅은 발판
   meter?: { value: number; max?: number; label?: string; tone?: Tone };
