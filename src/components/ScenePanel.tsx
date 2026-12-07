@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useReducedMotion } from "motion/react";
+import { animate, useReducedMotion } from "motion/react";
 import { sceneFor, scenesFor } from "../scenes/registry";
 import { Stage } from "../scenes/Stage";
+import { EASE } from "../scenes/tween";
 import type { Control, Params, Tone } from "../scenes/types";
 import type { Section } from "../types";
 import { badgeClass } from "./badge";
@@ -139,10 +140,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
           {step?.tiles && step.tiles.length > 0 && (
             <div className="vn-tiles">
               {step.tiles.map((t) => (
-                <div key={t.label} className={`vn-tile t-${t.tone ?? "paper"}`}>
-                  <span>{t.label}</span>
-                  <b>{t.value}</b>
-                </div>
+                <TileView key={t.label} label={t.label} value={t.value} tone={t.tone} reduced={reduced} />
               ))}
             </div>
           )}
@@ -235,6 +233,87 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
         </div>
       </div>
     </aside>
+  );
+}
+
+/**
+ * 수량 값이면 숫자와 단위로 나눈다. "1,200 ms" → 1200, " ms". "12개" → 12, "개".
+ * 시각(00:00), 주소(10.0.0.5, 01-00-5e), 목록(4, 5)처럼 숫자 뒤에 구분 기호가 바로 오거나 0으로 시작하는 값은 수량이 아니다.
+ */
+function parseQty(v: string): { n: number; rest: string; digits: number; comma: boolean } | null {
+  const m = v.match(/^(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(.*)$/);
+  if (!m) return null;
+  const [, raw, rest] = m;
+  if (/^-?0\d/.test(raw)) return null;
+  if (/^\s*[\d.,:\-–/]/.test(rest)) return null;
+  const digits = raw.includes(".") ? raw.split(".")[1].length : 0;
+  return { n: parseFloat(raw.replace(/,/g, "")), rest, digits, comma: raw.includes(",") };
+}
+
+function formatQty(n: number, q: { rest: string; digits: number; comma: boolean }): string {
+  const fixed = n.toFixed(q.digits);
+  return (q.comma ? Number(fixed).toLocaleString("en-US", { minimumFractionDigits: q.digits }) : fixed) + q.rest;
+}
+
+/**
+ * 결과 지표 타일. 값은 원문 그대로 보여 준다.
+ * 같은 이름(label)의 타일 값이 바뀌면 잠깐 강조하고, 이전 값과 새 값이 단위가 같은 수량이면 숫자를 이어서 바꾼다.
+ * 바뀌는 동안에도 폭이 흔들리지 않게 이전 값과 새 값이 들어갈 자리를 함께 잡아 둔다.
+ */
+function TileView({ label, value, tone, reduced }: { label: string; value: string; tone?: Tone; reduced: boolean }) {
+  const prev = useRef(value);
+  const [shown, setShown] = useState(value);
+  const [from, setFrom] = useState<string | null>(null);
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = value;
+    if (before === value || reduced) {
+      setShown(value);
+      setFrom(null);
+      setFlash(false);
+      return;
+    }
+    setFlash(true);
+    const timer = setTimeout(() => setFlash(false), 1100);
+    const p = parseQty(before);
+    const q = parseQty(value);
+    let ctl: { stop: () => void } | null = null;
+    if (p && q && p.rest === q.rest && p.digits === q.digits) {
+      setFrom(before);
+      setShown(before);
+      ctl = animate(p.n, q.n, {
+        duration: 0.65,
+        delay: 0.35,
+        ease: EASE,
+        onUpdate: (n) => setShown(formatQty(n, q)),
+        onComplete: () => {
+          setShown(value);
+          setFrom(null);
+        },
+      });
+    } else {
+      setShown(value);
+      setFrom(null);
+    }
+    // 정리할 때(값이 또 바뀌거나 사라질 때) 강조와 보간을 함께 끝낸다.
+    return () => {
+      clearTimeout(timer);
+      ctl?.stop();
+      setFlash(false);
+      setShown(value);
+      setFrom(null);
+    };
+  }, [value, reduced]);
+  return (
+    <div className={`vn-tile t-${tone ?? "paper"}${flash ? " is-changed" : ""}`}>
+      <span>{label}</span>
+      <b className="vn-tile-v">
+        <i aria-hidden="true">{value}</i>
+        {from && <i aria-hidden="true">{from}</i>}
+        <em>{shown}</em>
+      </b>
+    </div>
   );
 }
 

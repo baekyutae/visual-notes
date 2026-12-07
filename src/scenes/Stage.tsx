@@ -1,9 +1,10 @@
-import { AnimatePresence, animate, motion } from "motion/react";
-import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Block, Entity, Flow, Link, P3, Plate, Shelf, Step, Tone } from "./types";
 import { CX, CY, depth, fitView, p3, pathD, poly, proj, roundedPolyPath, samplePath, textWidth, trimPathEnd } from "./iso";
+import { resolveRoutes } from "./route";
+import { EASE, useTween } from "./tween";
 
-const EASE = [0.4, 0, 0.2, 1] as const;
 const EASE_DROP = [0.3, 1.35, 0.6, 1] as const;
 
 type Props = { step: Step; reduced: boolean };
@@ -28,6 +29,8 @@ type Timing = {
 };
 
 const STAGGER = 0.07;
+/** 격자 경로가 꺾이는 곳의 둥근 반지름(px) */
+const ORTHO_RADIUS = 9;
 const DRAW = 0.45;
 
 function entityKey(e: Entity) {
@@ -72,16 +75,20 @@ function labelDelay(l: { key: string }, t: Timing): number {
 
 /** 무대 위쪽에 겹쳐 뜨는 타일·도구 버튼의 높이(화면 px). 장면 내용은 이 띠 아래에 둔다. */
 const TOP_BAND_PX = 42;
+/** 위쪽 띠가 무대 높이에서 차지할 수 있는 최대 비율 */
+const MAX_BAND = 0.35;
+/** 위쪽 띠 아래로 두는 여유(px) */
+const TOP_BAND_GAP = 6;
 
 /**
  * 카메라 틀을 정한다.
  * - 무대 비율에 맞춰 넓혀서 단계가 바뀌어도 확대·축소만 일어나게 한다.
- * - 위쪽 TOP_BAND_PX만큼은 화면 px 기준으로 비워 둔다(축소 배율과 무관하게 버튼을 피한다).
+ * - 위쪽 topPx만큼은 화면 px 기준으로 비워 둔다(축소 배율과 무관하게 타일·버튼을 피한다).
  * - 직전 틀 안에 내용이 들어가고 너무 작아지지 않았으면 직전 틀을 그대로 쓴다.
  */
-function frameCamera(content: Box, stage: { w: number; h: number }, prev: Box | null): Box {
+function frameCamera(content: Box, stage: { w: number; h: number }, topPx: number, prev: Box | null): Box {
   const aspect = stage.w / stage.h;
-  const band = Math.min(TOP_BAND_PX / stage.h, 0.3); // 무대 높이 중 비워 둘 비율
+  const band = Math.min(topPx / stage.h, MAX_BAND); // 무대 높이 중 비워 둘 비율
   const [x, y, w, h] = content;
   const H = Math.max(h / (1 - band), w / aspect);
   const W = H * aspect;
@@ -105,39 +112,6 @@ function sameBox(a: Box | null, b: Box) {
 }
 
 /**
- * 숫자 배열을 목표값까지 부드럽게 옮긴다(크기·게이지 보간용).
- * 같은 id의 블록이 단계 사이에서 커지거나 게이지가 오를 때 끊기지 않게 한다.
- */
-function useTween(target: number[], delay: number, reduced: boolean): number[] {
-  const [cur, setCur] = useState(target);
-  const curRef = useRef(target);
-  const sig = target.join(",");
-  useEffect(() => {
-    const from = curRef.current;
-    const to = target;
-    if (reduced || from.length !== to.length || from.every((v, i) => v === to[i])) {
-      curRef.current = to;
-      setCur(to);
-      return;
-    }
-    const ctl = animate(0, 1, {
-      duration: 0.65,
-      delay,
-      ease: EASE,
-      onUpdate: (k) => {
-        const v = from.map((f, i) => f + (to[i] - f) * k);
-        curRef.current = v;
-        setCur(v);
-      },
-    });
-    return () => ctl.stop();
-    // 목표값(sig)이 바뀔 때만 다시 시작한다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig, reduced]);
-  return cur;
-}
-
-/**
  * 장면 한 단계를 그린다.
  * 그리는 순서: 바닥(격자·판·선) → 블록·선반(뒤에서 앞으로) → 패킷·화살표 → 이름표.
  * 둥근 모서리 2.5D 프리즘/원통 + 그라데이션 음영 + 소프트 바닥 그림자 + 방향 화살표.
@@ -145,16 +119,42 @@ function useTween(target: number[], delay: number, reduced: boolean): number[] {
 export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, reduced }, ref) {
   const uid = useId().replace(/:/g, "");
   const focus = step.focus ? new Set(step.focus) : null;
-  const sorted = useMemo(() => [...step.entities].sort((a, b) => depth(a) - depth(b)), [step.entities]);
-  const obstacles = useMemo(() => collectObstacles(step.entities), [step.entities]);
-  const labels = useMemo(() => placeLabels(collectLabels(step.entities), obstacles), [step.entities, obstacles]);
-  const content = useMemo(() => withLabels(fitView(step.entities), labels), [step.entities, labels]);
+  // route: "ortho"인 흐름·선은 다른 블록을 피하는 격자 축 경로로 바꿔 둔다.
+  const entities = useMemo(() => resolveRoutes(step.entities), [step.entities]);
+  const sorted = useMemo(() => [...entities].sort((a, b) => depth(a) - depth(b)), [entities]);
+  const obstacles = useMemo(() => collectObstacles(entities), [entities]);
+  const labels = useMemo(() => placeLabels(collectLabels(entities), obstacles), [entities, obstacles]);
+  // frame이 있으면 그 요소와 그 이름표만으로 카메라 범위를 잡는다(나머지는 지우지 않고 화면 밖에 남긴다).
+  const content = useMemo(() => {
+    if (!step.frame?.length) return withLabels(fitView(entities), labels);
+    const ids = new Set(step.frame);
+    const inFrame = entities.filter((e) => ids.has(e.id));
+    const frameLabels = labels.filter((l) => ids.has(l.key.slice(l.key.indexOf(":") + 1)));
+    return withLabels(fitView(inFrame.length ? inFrame : entities), frameLabels);
+  }, [entities, labels, step.frame]);
 
   // 무대 크기를 재서 카메라 틀을 그 비율로 맞춘다.
   const [stage, setStage] = useState({ w: 690, h: 460 });
+  // 위쪽에 겹쳐 뜨는 타일·도구 버튼의 실제 높이. 타일이 두 줄로 접히면 늘어난다.
+  // 레이아웃 단계에서 재므로 칠하기 전에 카메라가 맞춰진다.
+  const [topPx, setTopPx] = useState(TOP_BAND_PX);
+  const svgEl = useRef<SVGSVGElement | null>(null);
+  useLayoutEffect(() => {
+    const stageEl = svgEl.current?.parentElement;
+    if (!stageEl) return;
+    const top = stageEl.getBoundingClientRect().top;
+    let bottom = 0;
+    for (const el of stageEl.querySelectorAll(".vn-tiles, .vn-stage-tools")) {
+      const r = el.getBoundingClientRect();
+      if (r.height > 0) bottom = Math.max(bottom, r.bottom - top);
+    }
+    const next = Math.round(Math.max(TOP_BAND_PX, bottom + TOP_BAND_GAP));
+    setTopPx((v) => (v === next ? v : next));
+  }, [step, stage]);
   const roRef = useRef<ResizeObserver | null>(null);
   const setSvg = useCallback(
     (el: SVGSVGElement | null) => {
+      svgEl.current = el;
       if (typeof ref === "function") ref(el);
       else if (ref) ref.current = el;
       roRef.current?.disconnect();
@@ -175,8 +175,21 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
   );
 
   // 직전 단계의 요소 목록과 카메라 틀. 렌더 중에는 읽기만 하고 커밋 뒤에 갱신한다.
-  const prev = useRef<{ keys: Set<string>; cam: Box | null; stage: { w: number; h: number } | null }>({ keys: new Set(), cam: null, stage: null });
-  const cam = useMemo(() => frameCamera(content, stage, prev.current.cam), [content, stage]);
+  const prev = useRef<{ keys: Set<string>; cam: Box | null }>({ keys: new Set(), cam: null });
+  const cam = useMemo(() => frameCamera(content, stage, topPx, prev.current.cam), [content, stage, topPx]);
+  // frame으로 확대하면 틀 밖 요소의 이름표가 가장자리에서 잘리거나 위쪽 띠(타일·버튼) 밑에 걸린다.
+  // 화면 안(위쪽 띠 아래)에 다 들어오지 않는 이름표는 그리지 않는다. 틀 안 요소의 이름표는 카메라 범위에 포함돼 늘 보인다.
+  const shownLabels = useMemo(() => {
+    const scale = stage.h / cam[3];
+    const [cx, cy, cw, ch] = cam;
+    return labels.filter(
+      (l) =>
+        (l.y - l.h / 2 - cy) * scale >= Math.min(topPx, stage.h * MAX_BAND) - 2 &&
+        l.y + l.h / 2 <= cy + ch + 1 &&
+        l.x - l.w / 2 >= cx - 1 &&
+        l.x + l.w / 2 <= cx + cw + 1,
+    );
+  }, [labels, cam, stage.h, topPx]);
   const camMoved = !!prev.current.cam && !sameBox(prev.current.cam, cam);
   const timing = useMemo(
     () => planTiming(sorted, prev.current.keys, camMoved, reduced),
@@ -184,12 +197,18 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
     [sorted, reduced],
   );
   useEffect(() => {
-    prev.current = { keys: new Set(sorted.map(entityKey)), cam, stage };
-  }, [sorted, cam, stage]);
+    prev.current = { keys: new Set(sorted.map(entityKey)), cam };
+  }, [sorted, cam]);
 
   const moveT = { duration: reduced ? 0 : timing.moveDur, delay: timing.move, ease: EASE };
   // 무대 크기가 바뀐 경우(첫 측정·창 크기 조절·전체 화면)에는 카메라를 즉시 맞춘다.
-  const resized = !prev.current.stage || prev.current.stage.w !== stage.w || prev.current.stage.h !== stage.h;
+  // 무대 크기가 바뀐 직후(첫 측정·창 크기 조절·전체 화면)에는 카메라를 즉시 맞춘다.
+  // 크기 변화 뒤 위쪽 띠 재측정으로 한 번 더 렌더되므로, 시각으로 판단해 그 렌더까지 즉시 적용한다.
+  const stageSeen = useRef<{ w: number; h: number; at: number } | null>(null);
+  if (!stageSeen.current || stageSeen.current.w !== stage.w || stageSeen.current.h !== stage.h) {
+    stageSeen.current = { ...stage, at: performance.now() };
+  }
+  const resized = performance.now() - stageSeen.current.at < 400;
   const camT = resized ? { duration: 0 } : moveT;
 
   return (
@@ -242,7 +261,7 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
       </AnimatePresence>
       <g className="vn-labels">
         <AnimatePresence initial={false}>
-          {labels.map((l) => (
+          {shownLabels.map((l) => (
             <motion.g
               key={l.key}
               initial={{ opacity: 0, x: l.x, y: l.y }}
@@ -403,7 +422,7 @@ function collectLabels(entities: Entity[]): Label[] {
       const mid = samplePath(e.path, e.fail ? 0.44 : 0.5);
       out.push(makeLabel(`f:${e.id}`, "edge", e.label, mid.x, mid.y, -18, 3, e.tone));
     } else if (e.kind === "link" && e.label) {
-      const mid = samplePath([e.from, e.to], 0.5);
+      const mid = samplePath(e.via ?? [e.from, e.to], 0.5);
       out.push(makeLabel(`l:${e.id}`, "edge", e.label, mid.x, mid.y, -16, 3, e.tone));
     } else if (e.kind === "shelf" && e.label) {
       const [x, y] = proj(e.at);
@@ -519,9 +538,12 @@ function placeLabels(labels: Label[], obstacles: Obstacle[]): Label[] {
     }
 
     let best = base;
+    let found = false;
+    let labelFree: { x: number; y: number } | null = null;
     for (const [ox, oy] of cands) {
       const p = { x: base.x + ox, y: base.y + oy };
       const hitsLabel = placed.some((q) => overlap(p.x, p.y, l.w, l.h, q.x, q.y, q.w, q.h));
+      if (!hitsLabel && !labelFree) labelFree = p;
       const hitsObstacle = obstacles.some((q) => {
         if (l.kind === "shelf" && q.kind === "block") return false;
         if (l.kind === "node" && q.kind === "block" && q.id === l.ownerId) return false;
@@ -529,9 +551,12 @@ function placeLabels(labels: Label[], obstacles: Obstacle[]): Label[] {
       });
       if (!hitsLabel && !hitsObstacle) {
         best = p;
+        found = true;
         break;
       }
     }
+    // 블록과 이름표를 모두 피하는 자리가 없으면, 이름표끼리만이라도 겹치지 않는 가장 가까운 자리를 쓴다.
+    if (!found && labelFree) best = labelFree;
     const moved = Math.hypot(best.x - base.x, best.y - base.y);
     placed.push({
       ...l,
@@ -624,7 +649,7 @@ function PrismView({ b, uid, delay, reduced, size }: ShapeProps) {
   const clipId = `${uid}-cp-${b.id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
 
   return (
-    <g className={`vn-block t-${b.tone} ${b.emphasis ?? ""}`}>
+    <g className={`vn-block t-${b.tone} ${b.emphasis ?? ""}`} data-id={b.id}>
       {b.footprint !== false && <path className="foot" d={foot} />}
       <g transform="translate(0, 5)" filter={`url(#${uid}-blur)`}>
         <path className="shadow" d={shadow} />
@@ -681,7 +706,7 @@ function CylinderView({ b, uid, delay, reduced, size }: ShapeProps) {
   const ring2Y = ty + (by - ty) * 0.68;
 
   return (
-    <g className={`vn-block vn-cyl t-${b.tone} ${b.emphasis ?? ""}`}>
+    <g className={`vn-block vn-cyl t-${b.tone} ${b.emphasis ?? ""}`} data-id={b.id}>
       {b.footprint !== false && <path className="foot" d={foot} />}
       <g transform="translate(0, 5)" filter={`url(#${uid}-blur)`}>
         <ellipse className="shadow" cx={bx} cy={by} rx={rx * 1.04} ry={ry * 1.08} />
@@ -877,7 +902,7 @@ function ShelfView({ s, uid }: { s: Shelf; uid: string }) {
   const shadow = roundedPolyPath([proj([0, 0, 0]), proj([sw, 0, 0]), proj([sw, sd, 0]), proj([0, sd, 0])], 5);
 
   return (
-    <g className="vn-shelf">
+    <g className="vn-shelf" data-id={s.id}>
       <g transform="translate(0, 4)" filter={`url(#${uid}-blur)`}>
         <path className="shadow" d={shadow} />
       </g>
@@ -922,11 +947,18 @@ function PlateView({ p }: { p: Plate }) {
 
 // ---------------------------------------------------------------- 선
 
+/** 경로 앞쪽에 첫 점을 겹쳐 넣어 점 개수를 n개로 맞춘다(길이 0 구간은 그리기에 영향이 없다). */
+function padPoints(pts: P3[], n: number): P3[] {
+  if (pts.length >= n) return pts;
+  return [...Array.from({ length: n - pts.length }, () => pts[0]), ...pts];
+}
+
 type MoveT = { duration: number; delay: number; ease: typeof EASE };
 
 /** 연결선. 새로 생기면 출발점부터 그려지고, 이미 있던 선은 끝점이 카메라와 함께 옮겨 간다. */
 function LinkView({ l, drawDelay, moveT }: { l: Link; drawDelay: number | null; moveT: MoveT }) {
-  const d = pathD([l.from, l.to]);
+  // 격자 경로는 꺾임 수가 단계마다 달라질 수 있다. 점 개수를 4개로 맞춰 두면 path 명령 수가 같아 d가 이어서 바뀐다.
+  const d = l.via ? trimPathEnd(padPoints(l.via, 4), 0, 0, ORTHO_RADIUS) : pathD([l.from, l.to]);
   const style = l.style ?? "cable";
   // 점선 스타일은 stroke-dasharray를 CSS가 쓰므로 그리기 연출을 하지 않는다.
   const draw = drawDelay !== null && style === "cable";
@@ -952,7 +984,7 @@ type FlowProps = { f: Flow; reduced: boolean; drawDelay: number | null; start: n
 function FlowView({ f, reduced, drawDelay, start }: FlowProps) {
   const dur = f.dur ?? 1.8;
   const cycle = +(dur * 1.35).toFixed(2);
-  const fullD = trimPathEnd(f.path, 4, f.fail ? 0 : 10);
+  const fullD = trimPathEnd(f.path, 4, f.fail ? 0 : 10, f.route === "ortho" ? ORTHO_RADIUS : 0);
   const failPt = f.fail ? samplePath(f.path, 0.84) : null;
   const endPt = samplePath(f.path, 1);
   // 화살촉은 잘린 경로 끝(목적지 10px 앞)에 진행 방향으로 놓는다.

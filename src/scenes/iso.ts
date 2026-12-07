@@ -83,8 +83,8 @@ export function samplePath(path: (P2 | P3)[], t: number): { x: number; y: number
   return { x: pts[0][0], y: pts[0][1], angle: 0 };
 }
 
-/** 경로 끝부분을 margin px만큼 짧게 잘라 화살표가 블록을 찌르지 않게 만든다. */
-export function trimPathEnd(path: (P2 | P3)[], trimStart = 0, trimEnd = 0): string {
+/** 경로 끝부분을 margin px만큼 짧게 잘라 화살표가 블록을 찌르지 않게 만든다. radius > 0이면 꺾이는 곳을 둥글게 만든다. */
+export function trimPathEnd(path: (P2 | P3)[], trimStart = 0, trimEnd = 0, radius = 0): string {
   const pts = path.map(proj);
   if (pts.length < 2) return pathD(path);
   const out = pts.map((p) => [p[0], p[1]] as [number, number]);
@@ -105,7 +105,29 @@ export function trimPathEnd(path: (P2 | P3)[], trimStart = 0, trimEnd = 0): stri
       out[n - 1] = [out[n - 1][0] - (dx / len) * trimEnd, out[n - 1][1] - (dy / len) * trimEnd];
     }
   }
+  if (radius > 0 && out.length > 2) return roundedOpenPath(out, radius);
   return out.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+}
+
+/** 열린 꺾은선의 꼭짓점을 둥글게 만든 SVG path */
+export function roundedOpenPath(pts: [number, number][], radius: number): string {
+  const f = (n: number) => n.toFixed(1);
+  let d = `M${f(pts[0][0])},${f(pts[0][1])}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [px, py] = pts[i - 1];
+    const [cx, cy] = pts[i];
+    const [nx, ny] = pts[i + 1];
+    const l1 = Math.hypot(cx - px, cy - py);
+    const l2 = Math.hypot(nx - cx, ny - cy);
+    const r = Math.min(radius, l1 * 0.45, l2 * 0.45);
+    const ax = cx + ((px - cx) / (l1 || 1)) * r;
+    const ay = cy + ((py - cy) / (l1 || 1)) * r;
+    const bx = cx + ((nx - cx) / (l2 || 1)) * r;
+    const by = cy + ((ny - cy) / (l2 || 1)) * r;
+    d += ` L${f(ax)},${f(ay)} Q${f(cx)},${f(cy)} ${f(bx)},${f(by)}`;
+  }
+  const last = pts[pts.length - 1];
+  return d + ` L${f(last[0])},${f(last[1])}`;
 }
 
 /** 글자 폭 근사치(px). 한글은 넓게 잡는다. */
@@ -149,8 +171,7 @@ export function fitView(entities: Entity[]): [number, number, number, number] {
         break;
       }
       case "link":
-        add(e.from);
-        add(e.to);
+        (e.via ?? [e.from, e.to]).forEach(add);
         break;
       case "flow":
         e.path.forEach(add);
@@ -204,7 +225,8 @@ export function depth(e: Entity): number {
       return cx + cy + z * 0.5;
     }
     case "flow":
-      return 900;
+      // 격자 경로 흐름은 바닥에 깔리므로 블록보다 먼저 그려 블록 뒤를 지날 때 가려지게 한다.
+      return e.route === "ortho" ? -400 : 900;
     case "tag":
       return 1000;
   }

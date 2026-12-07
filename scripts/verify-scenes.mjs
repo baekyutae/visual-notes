@@ -129,6 +129,7 @@ class CDP {
 }
 
 let exitCode = 0;
+let report = "";
 try {
   await waitFor(`http://127.0.0.1:${PORT}/`);
   const listRes = await waitFor(`http://127.0.0.1:${CDP_PORT}/json/list`);
@@ -176,6 +177,7 @@ try {
   const results = [];
   for (const { track, lesson } of targets) {
     const issues = [];
+    const warnings = [];
     let controlsFound = 0;
     for (const sec of lesson.sections) {
       await cdp.send("Page.navigate", { url: `http://127.0.0.1:${PORT}/#/${track}/${lesson.slug}/${encodeURIComponent(sec.key)}` });
@@ -218,26 +220,43 @@ try {
           for (const t of tiles) for (const p of pills) if (ov(t, p)) tilePillCollisions.push([t.text, p.text]);
           const toolPillCollisions = pills.filter(p => ov(tools, p)).map(p => p.text);
           const overflowTexts = pills.filter(p => p.overflow).map(p => p.text);
+          // 블록끼리 화면에서 겹치면 뒤 블록이 가려진다. 외곽선 상자가 작은 쪽 넓이의 25% 넘게 겹치면 보고한다.
+          // 선반(큐·칸)도 블록 위에 얹히면 가려지므로 함께 본다.
+          const blocks = [...svg.querySelectorAll('.vn-block[data-id], .vn-shelf[data-id]')].map(el => {
+            const r = (el.querySelector(':scope > path.outline') ?? el).getBoundingClientRect();
+            return { id: el.dataset.id, x: r.x, y: r.y, w: r.width, h: r.height };
+          }).filter(b => b.w > 0);
+          const blockOverlaps = [];
+          for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) {
+            const A = blocks[i], B = blocks[j];
+            const ix = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x);
+            const iy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
+            if (ix > 0 && iy > 0 && ix * iy > 0.25 * Math.min(A.w * A.h, B.w * B.h)) blockOverlaps.push([A.id, B.id]);
+          }
           return {
             isFallbackBadge: Boolean(document.querySelector('.vn-scene-rep')),
             controlsCount: document.querySelectorAll('.vn-controls-bar .vn-control').length,
-            pillCollisions, tilePillCollisions, toolPillCollisions, overflowTexts,
+            pillCollisions, tilePillCollisions, toolPillCollisions, overflowTexts, blockOverlaps,
           };
         })()`);
         if (a.controlsCount > 0) secHasCtrl = true;
         if (a.missingStage || a.emptyStage || a.missingSvg || a.isFallbackBadge || a.pillCollisions?.length || a.tilePillCollisions?.length || a.toolPillCollisions?.length || a.overflowTexts?.length) {
           issues.push({ section: sec.key, step: st + 1, ...a });
+        } else if (a.blockOverlaps?.length) {
+          // 블록 겹침은 net 트랙처럼 일부러 겹친 장면(호스트 안 프로세스, 계층판)이 있어 실패가 아닌 경고로 둔다.
+          warnings.push({ section: sec.key, step: st + 1, blockOverlaps: a.blockOverlaps });
         }
       }
       if (secHasCtrl) controlsFound++;
     }
-    results.push({ id: `${track}/${lesson.slug}`, sections: lesson.sections.length, controlsFound, issues });
+    results.push({ id: `${track}/${lesson.slug}`, sections: lesson.sections.length, controlsFound, issues, warnings });
     if (issues.length) exitCode = 1;
   }
   if (cdp.errors.length) exitCode = 1;
-  console.log(JSON.stringify({ checked: results.length, runtimeErrors: cdp.errors, results }, null, 2));
+  report = JSON.stringify({ checked: results.length, runtimeErrors: cdp.errors, results }, null, 2) + "\n";
 } finally {
   killGroup(chrome);
   killGroup(server);
 }
-process.exit(exitCode);
+// 결과가 64KB를 넘으면 파이프 버퍼가 비기 전에 process.exit가 출력을 잘라 먹는다. 다 쓴 뒤에 끝낸다.
+process.stdout.write(report, () => process.exit(exitCode));
