@@ -60,8 +60,6 @@ body.vn-resizing-v { cursor: row-resize; user-select: none; }
 }
 .vn-stage-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
 .vn-stage-svg.is-panning { cursor: grabbing; }
-/* 확대·이동 중이면 한 손가락 터치도 장면이 받도록 세로 스크롤 양보를 끊는다 */
-.vn-stage-svg.is-zoomed { touch-action: none; }
 /* 화면 맞춤(자동 복귀) 버튼: 확대·이동했을 때만 왼쪽 아래에 뜬다 */
 .vn-view-reset {
   position: absolute; right: .6rem; bottom: .5rem; z-index: 3; display: inline-flex; align-items: center; gap: .3rem;

@@ -293,7 +293,6 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
-      document.body.classList.remove("vn-resizing-v");
     };
     // svg 요소가 생긴 뒤 한 번만 붙인다. 최신 틀은 viewRef/camRef로 읽는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
