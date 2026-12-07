@@ -22,11 +22,38 @@
   border: 1.5px solid var(--outline); background: var(--surface); color: var(--ink);
 }
 .vn-mini:disabled { opacity: .35; cursor: default; }
+.vn-focus-btn { display: inline-grid; place-items: center; margin-left: .1rem; }
+.vn-focus-btn.on { background: var(--l2-soft); border-color: var(--l2); }
+
+/* 장면 집중 보기: 왼쪽 목차·본문을 접고 장면을 넓게, 설명을 오른쪽 열에 둔다(넓은 화면 전용). */
+@media (min-width: 961px) {
+  html.scene-focus .vn-body { grid-template-columns: minmax(0, 1fr) !important; }
+  html.scene-focus .vn-side { display: none; }
+  .vn-lesson.scene-focus { grid-template-columns: minmax(0, 1fr); padding: 0 .8rem; }
+  .vn-lesson.scene-focus .vn-doc, .vn-lesson.scene-focus .vn-gutter { display: none; }
+  .vn-lesson.scene-focus .vn-scene { padding: .7rem 0; }
+  .vn-lesson.scene-focus .vn-scene-body { flex-direction: row; }
+  .vn-lesson.scene-focus .vn-stage { flex: 1 1 auto; min-width: 0; height: auto; }
+  .vn-lesson.scene-focus .vn-stage-gutter { display: none; }
+  .vn-lesson.scene-focus .vn-scene-info {
+    flex: 0 0 clamp(300px, 24vw, 380px); border-left: 1.5px solid var(--outline);
+  }
+}
+
+/* 무대 + 설명을 담는 본문. 평소에는 세로(무대 위·설명 아래), 집중 보기에서는 가로로 바뀐다. */
+.vn-scene-body { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.vn-scene-info { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+/* 무대와 설명 사이 가로 손잡이: 끌어서 무대 높이를 바꾼다(브라우저에 저장). */
+.vn-stage-gutter { flex: none; height: 10px; display: grid; place-items: center; cursor: row-resize; touch-action: none; position: relative; }
+.vn-stage-gutter::before { content: ""; position: absolute; left: .9rem; right: .9rem; top: 50%; height: 1px; background: var(--line); }
+.vn-stage-gutter .grip { position: relative; width: 56px; height: 5px; border-radius: 3px; border: 1.5px solid var(--outline); background: var(--surface); transition: width .15s, background .15s; }
+.vn-stage-gutter:hover .grip, .vn-stage-gutter.on .grip, .vn-stage-gutter:focus-visible .grip { width: 88px; background: var(--l2-soft); }
+body.vn-resizing-v { cursor: row-resize; user-select: none; }
 
 /* 무대 */
-/* 무대 높이는 단계 설명 길이와 무관하게 고정한다. 단계를 넘길 때 무대가 출렁이지 않게. */
 .vn-stage {
-  position: relative; flex: 0 0 56%; min-height: 220px;
+  position: relative; flex: 0 0 var(--stage-h, 56%); min-height: 180px;
   background:
     radial-gradient(circle at 50% 48%, transparent 52%, color-mix(in srgb, var(--paper-2) 72%, transparent)),
     var(--paper);
@@ -254,6 +281,7 @@
   .vn-scene { top: 56px; z-index: 20; height: 58vh; align-self: stretch; padding: .4rem .5rem; background: var(--paper); border-bottom: 1.5px solid var(--outline); }
   .vn-scene-card { border-radius: 10px; box-shadow: none; min-width: 0; }
   .vn-scene-head { padding: .3rem .55rem; min-height: 34px; }
+  .vn-focus-btn, .vn-stage-gutter { display: none; }
   .vn-stage { min-height: 140px; flex: 0 0 48%; }
   .vn-tiles { right: 3.4rem; }
   .vn-tile { padding: .12rem .4rem; }

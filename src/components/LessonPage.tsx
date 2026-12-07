@@ -39,6 +39,24 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
   const docRef = useRef<HTMLDivElement>(null);
   const lessonRef = useRef<HTMLDivElement>(null);
   const [split, setSplit] = useSplit();
+  const [focus, setFocus] = useState(() => {
+    try {
+      return localStorage.getItem("vn-scene-focus") === "on";
+    } catch {
+      return false;
+    }
+  });
+  const toggleFocus = useCallback(() => {
+    setFocus((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem("vn-scene-focus", next ? "on" : "off");
+      } catch {
+        /* 무시 */
+      }
+      return next;
+    });
+  }, []);
   const lockUntil = useRef(0);
   const id = `${lesson.track}/${lesson.slug}`;
   const scenes = scenesFor(lesson.track, lesson.slug);
@@ -128,8 +146,14 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
 
   const activeSection = lesson.sections.find((s) => s.key === active) ?? lesson.sections[0];
 
+  // 집중 보기는 왼쪽 목차까지 접어야 하므로 루트에 클래스를 둔다(App의 사이드바가 형제라서).
+  useEffect(() => {
+    document.documentElement.classList.toggle("scene-focus", focus);
+    return () => document.documentElement.classList.remove("scene-focus");
+  }, [focus]);
+
   return (
-    <div className="vn-lesson" ref={lessonRef} style={{ "--split": split } as CSSProperties}>
+    <div className={`vn-lesson ${focus ? "scene-focus" : ""}`} ref={lessonRef} style={{ "--split": split } as CSSProperties}>
       {lesson.css && <style>{lesson.css}</style>}
       <div className="vn-doc" ref={docRef}>
         <header className="vn-lesson-head">
@@ -193,6 +217,8 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
         active={activeSection}
         onJump={scrollTo}
         onStep={go}
+        focus={focus}
+        onToggleFocus={toggleFocus}
       />
     </div>
   );

@@ -1,4 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
 import { animate, useReducedMotion } from "motion/react";
 import { sceneFor, scenesFor } from "../scenes/registry";
 import { Stage } from "../scenes/Stage";
@@ -14,6 +24,8 @@ type Props = {
   active: Section;
   onJump: (key: string) => void;
   onStep: (delta: number) => void;
+  focus: boolean;
+  onToggleFocus: () => void;
 };
 
 const TONE_NAME: Partial<Record<Tone, string>> = {
@@ -24,7 +36,7 @@ const TONE_NAME: Partial<Record<Tone, string>> = {
 /** 정지 상태에서 패킷 시계를 멈춰 둘 시각(초). Stage의 가장 늦은 패킷 출발 시각보다 뒤여야 한다. */
 const PAUSED_AT = 2.4;
 
-export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Props) {
+export function ScenePanel({ track, slug, sections, active, onJump, onStep, focus, onToggleFocus }: Props) {
   const lessonScenes = scenesFor(track, slug);
   const def = sceneFor(track, slug, active.key);
   const isFallback = Boolean(lessonScenes && !lessonScenes.sections[active.key]);
@@ -35,6 +47,8 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
   const reduced = useReducedMotion() ?? false;
   const svgRef = useRef<SVGSVGElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [stageH, setStageH] = useStageSplit();
 
   const paramKey = isFallback ? "__fallback__" : active.key;
   const p = useMemo(() => ({ ...(def?.defaults ?? {}), ...(params[paramKey] ?? {}) }), [def, params, paramKey]);
@@ -133,8 +147,24 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
             <span>절 {secIdx + 1}/{sections.length}</span>
             <button className="vn-mini" onClick={() => onJump(sections[secIdx + 1]?.key)} disabled={secIdx >= sections.length - 1} aria-label="다음 절">›</button>
           </span>
+          <button
+            className={`vn-mini vn-focus-btn ${focus ? "on" : ""}`}
+            onClick={onToggleFocus}
+            aria-pressed={focus}
+            title="장면 집중 보기 (본문 접기)"
+            aria-label="장면 집중 보기"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              {focus ? (
+                <path d="M6 2v3.5H2.5M14 6H10.5V2M10 14v-3.5H14M2 10h3.5V14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              ) : (
+                <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              )}
+            </svg>
+          </button>
         </div>
 
+        <div className="vn-scene-body" ref={bodyRef} style={{ "--stage-h": `${Math.round(stageH * 1000) / 10}%` } as CSSProperties}>
         <div className="vn-stage">
           {step ? <Stage ref={svgRef} step={step} reduced={reduced} /> : <div className="vn-stage-empty">이 절의 장면은 아직 없다.</div>}
           {step?.tiles && step.tiles.length > 0 && (
@@ -168,6 +198,9 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
           )}
         </div>
 
+        <StageGutter bodyRef={bodyRef} value={stageH} onChange={setStageH} />
+
+        <div className="vn-scene-info">
         {steps.length > 1 && (
           <ol className="vn-steplist" aria-label="이 절의 단계">
             {steps.map((s, i) => (
@@ -231,8 +264,86 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
             <kbd>←</kbd> <kbd>→</kbd> 단계 · <kbd>R</kbd> 다시 · <kbd>Space</kbd> 정지
           </span>
         </div>
+        </div>{/* vn-scene-info */}
+        </div>{/* vn-scene-body */}
       </div>
     </aside>
+  );
+}
+
+const STAGE_KEY = "vn-stage-h";
+const STAGE_MIN = 0.34;
+const STAGE_MAX = 0.78;
+const STAGE_DEFAULT = 0.56;
+const clampStage = (v: number) => Math.min(STAGE_MAX, Math.max(STAGE_MIN, v));
+
+/** 무대 높이 몫(0~1)을 이 브라우저에 저장한다. */
+function useStageSplit(): [number, (v: number) => void] {
+  const [h, setH] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem(STAGE_KEY));
+      return v ? clampStage(v) : STAGE_DEFAULT;
+    } catch {
+      return STAGE_DEFAULT;
+    }
+  });
+  const set = useCallback((v: number) => {
+    const c = Math.round(clampStage(v) * 1000) / 1000;
+    setH(c);
+    try {
+      localStorage.setItem(STAGE_KEY, String(c));
+    } catch {
+      /* 무시 */
+    }
+  }, []);
+  return [h, set];
+}
+
+/** 무대와 설명 사이의 가로 손잡이. 평소 보기(세로 배치)에서 무대 높이를 끌어서 바꾼다. */
+function StageGutter({ bodyRef, value, onChange }: { bodyRef: RefObject<HTMLDivElement | null>; value: number; onChange: (v: number) => void }) {
+  const [active, setActive] = useState(false);
+  const onDown = (e: ReactPointerEvent) => {
+    const body = bodyRef.current;
+    if (!body) return;
+    e.preventDefault();
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    setActive(true);
+    document.body.classList.add("vn-resizing-v");
+    const move = (ev: PointerEvent) => {
+      const r = body.getBoundingClientRect();
+      if (r.height <= 0) return;
+      onChange((ev.clientY - r.top) / r.height);
+    };
+    const up = () => {
+      setActive(false);
+      document.body.classList.remove("vn-resizing-v");
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const byKey = (e: ReactKeyboardEvent) => {
+    if (e.key === "ArrowUp") onChange(value - 0.03);
+    else if (e.key === "ArrowDown") onChange(value + 0.03);
+    else return;
+    e.preventDefault();
+  };
+  return (
+    <div
+      className={`vn-stage-gutter ${active ? "on" : ""}`}
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="무대 높이 조절"
+      aria-valuenow={Math.round(value * 100)}
+      aria-valuemin={Math.round(STAGE_MIN * 100)}
+      aria-valuemax={Math.round(STAGE_MAX * 100)}
+      tabIndex={0}
+      onPointerDown={onDown}
+      onKeyDown={byKey}
+    >
+      <span className="grip" />
+    </div>
   );
 }
 
