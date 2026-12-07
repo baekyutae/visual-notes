@@ -43,7 +43,7 @@ const cells = (texts: string[], tone: Tone | ((i: number) => Tone)): Slot[] =>
 const Q_PRE_AT = uv(-5, 6);
 const Q_NORM_AT = uv(0, 11);
 const Q_STT_AT = uv(-5, 11);
-const DETAIL_A = uv(-1, 1.5); // part 선반 (3·5절), 공정 배정 (4절)
+const DETAIL_A = uv(-1, -2.5); // part 선반 (3·5절), 공정 배정 (4절)
 const DETAIL_B = uv(4, 3); // 청크 선반 (5·6절)
 const qs = (pre = 0, norm = 0, stt: Tone[] = ["paper", "paper", "paper", "paper"]) => ({
   pre: queue("q-pre", Q_PRE_AT, cells(["msg", "msg"].map((t, i) => (i < pre ? t : "")), (i) => (i < pre ? "l4" : "paper")), { cell: 1.0, label: "PREPROCESS_REQUEST" }),

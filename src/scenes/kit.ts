@@ -139,12 +139,14 @@ export function cellTop(s: Shelf, i: number, lift = 0.1): P3 {
 /** 두 점 사이를 가운데에서 lift만큼 들어 올린 경로 */
 export const go = (s: P3, e: P3, lift = 0.9): P3[] => [s, [(s[0] + e[0]) / 2, (s[1] + e[1]) / 2, Math.max(s[2], e[2]) + lift], e];
 
-/** 두 블록(또는 선반) 윗면을 잇는 경로. 손으로 경유점을 적다 다른 노드를 가로지르는 일을 줄인다. */
-export const arc = (a: Block | Shelf, b: Block | Shelf, lift = 0.9): P3[] =>
-  go(a.kind === "block" ? topOf(a, 0.15) : queueTop(a), b.kind === "block" ? topOf(b, 0.15) : queueTop(b), lift);
+/** 흐름·선의 끝점: 블록은 윗면 가운데, 선반은 윗면 가운데 (격자 경로를 못 찾을 때도 이 값을 쓴다) */
+function anchorOf(e: Block | Shelf): P3 {
+  return e.kind === "block" ? topOf(e, 0.15) : queueTop(e);
+}
 
-/** 흐름·선의 기본 끝점(렌더러가 격자 경로를 못 찾을 때 쓰는 값) */
-const anchorOf = (e: Block | Shelf): P3 => (e.kind === "block" ? topOf(e, 0.15) : queueTop(e));
+/** 두 블록(또는 선반) 윗면을 잇는 경로. 손으로 경유점을 적다 다른 노드를 가로지르는 일을 줄인다. */
+export const arc = (a: Block | Shelf, b: Block | Shelf, lift = 0.9): P3[] => go(anchorOf(a), anchorOf(b), lift);
+
 
 /**
  * 두 요소를 격자 축을 따라 잇는 흐름. 렌더러가 다른 블록을 피해 한두 번 꺾이는 바닥 경로를 고르고,

@@ -75,6 +75,8 @@ function labelDelay(l: { key: string }, t: Timing): number {
 
 /** 무대 위쪽에 겹쳐 뜨는 타일·도구 버튼의 높이(화면 px). 장면 내용은 이 띠 아래에 둔다. */
 const TOP_BAND_PX = 42;
+/** 위쪽 띠가 무대 높이에서 차지할 수 있는 최대 비율 */
+const MAX_BAND = 0.35;
 /** 위쪽 띠 아래로 두는 여유(px) */
 const TOP_BAND_GAP = 6;
 
@@ -86,7 +88,7 @@ const TOP_BAND_GAP = 6;
  */
 function frameCamera(content: Box, stage: { w: number; h: number }, topPx: number, prev: Box | null): Box {
   const aspect = stage.w / stage.h;
-  const band = Math.min(topPx / stage.h, 0.35); // 무대 높이 중 비워 둘 비율
+  const band = Math.min(topPx / stage.h, MAX_BAND); // 무대 높이 중 비워 둘 비율
   const [x, y, w, h] = content;
   const H = Math.max(h / (1 - band), w / aspect);
   const W = H * aspect;
@@ -173,7 +175,7 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
   );
 
   // 직전 단계의 요소 목록과 카메라 틀. 렌더 중에는 읽기만 하고 커밋 뒤에 갱신한다.
-  const prev = useRef<{ keys: Set<string>; cam: Box | null; stage: { w: number; h: number } | null }>({ keys: new Set(), cam: null, stage: null });
+  const prev = useRef<{ keys: Set<string>; cam: Box | null }>({ keys: new Set(), cam: null });
   const cam = useMemo(() => frameCamera(content, stage, topPx, prev.current.cam), [content, stage, topPx]);
   // frame으로 확대하면 틀 밖 요소의 이름표가 가장자리에서 잘리거나 위쪽 띠(타일·버튼) 밑에 걸린다.
   // 화면 안(위쪽 띠 아래)에 다 들어오지 않는 이름표는 그리지 않는다. 틀 안 요소의 이름표는 카메라 범위에 포함돼 늘 보인다.
@@ -182,7 +184,7 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
     const [cx, cy, cw, ch] = cam;
     return labels.filter(
       (l) =>
-        (l.y - l.h / 2 - cy) * scale >= topPx - 2 &&
+        (l.y - l.h / 2 - cy) * scale >= Math.min(topPx, stage.h * MAX_BAND) - 2 &&
         l.y + l.h / 2 <= cy + ch + 1 &&
         l.x - l.w / 2 >= cx - 1 &&
         l.x + l.w / 2 <= cx + cw + 1,
@@ -195,12 +197,18 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
     [sorted, reduced],
   );
   useEffect(() => {
-    prev.current = { keys: new Set(sorted.map(entityKey)), cam, stage };
-  }, [sorted, cam, stage]);
+    prev.current = { keys: new Set(sorted.map(entityKey)), cam };
+  }, [sorted, cam]);
 
   const moveT = { duration: reduced ? 0 : timing.moveDur, delay: timing.move, ease: EASE };
   // 무대 크기가 바뀐 경우(첫 측정·창 크기 조절·전체 화면)에는 카메라를 즉시 맞춘다.
-  const resized = !prev.current.stage || prev.current.stage.w !== stage.w || prev.current.stage.h !== stage.h;
+  // 무대 크기가 바뀐 직후(첫 측정·창 크기 조절·전체 화면)에는 카메라를 즉시 맞춘다.
+  // 크기 변화 뒤 위쪽 띠 재측정으로 한 번 더 렌더되므로, 시각으로 판단해 그 렌더까지 즉시 적용한다.
+  const stageSeen = useRef<{ w: number; h: number; at: number } | null>(null);
+  if (!stageSeen.current || stageSeen.current.w !== stage.w || stageSeen.current.h !== stage.h) {
+    stageSeen.current = { ...stage, at: performance.now() };
+  }
+  const resized = performance.now() - stageSeen.current.at < 400;
   const camT = resized ? { duration: 0 } : moveT;
 
   return (
@@ -894,7 +902,7 @@ function ShelfView({ s, uid }: { s: Shelf; uid: string }) {
   const shadow = roundedPolyPath([proj([0, 0, 0]), proj([sw, 0, 0]), proj([sw, sd, 0]), proj([0, sd, 0])], 5);
 
   return (
-    <g className="vn-shelf">
+    <g className="vn-shelf" data-id={s.id}>
       <g transform="translate(0, 4)" filter={`url(#${uid}-blur)`}>
         <path className="shadow" d={shadow} />
       </g>
@@ -939,11 +947,18 @@ function PlateView({ p }: { p: Plate }) {
 
 // ---------------------------------------------------------------- 선
 
+/** 경로 앞쪽에 첫 점을 겹쳐 넣어 점 개수를 n개로 맞춘다(길이 0 구간은 그리기에 영향이 없다). */
+function padPoints(pts: P3[], n: number): P3[] {
+  if (pts.length >= n) return pts;
+  return [...Array.from({ length: n - pts.length }, () => pts[0]), ...pts];
+}
+
 type MoveT = { duration: number; delay: number; ease: typeof EASE };
 
 /** 연결선. 새로 생기면 출발점부터 그려지고, 이미 있던 선은 끝점이 카메라와 함께 옮겨 간다. */
 function LinkView({ l, drawDelay, moveT }: { l: Link; drawDelay: number | null; moveT: MoveT }) {
-  const d = l.via ? trimPathEnd(l.via, 0, 0, ORTHO_RADIUS) : pathD([l.from, l.to]);
+  // 격자 경로는 꺾임 수가 단계마다 달라질 수 있다. 점 개수를 4개로 맞춰 두면 path 명령 수가 같아 d가 이어서 바뀐다.
+  const d = l.via ? trimPathEnd(padPoints(l.via, 4), 0, 0, ORTHO_RADIUS) : pathD([l.from, l.to]);
   const style = l.style ?? "cable";
   // 점선 스타일은 stroke-dasharray를 CSS가 쓰므로 그리기 연출을 하지 않는다.
   const draw = drawDelay !== null && style === "cable";

@@ -16,7 +16,9 @@ const AVOID = 0.3; // 다른 요소를 피할 때 두는 여유
 function footprint(e: Block | Shelf): Rect {
   const [x, y] = p3(e.at);
   if (e.kind === "block") {
-    const [w, d] = e.size ?? [1.4, 1.4, 1];
+    // 기본 크기는 BlockView와 같게: 원통(db) 1.7, 프리즘 1.4
+    const cyl = e.shape === "cylinder" || e.icon === "db";
+    const [w, d] = e.size ?? (cyl ? [1.7, 1.7, 1.8] : [1.4, 1.4, 1]);
     return { x0: x, y0: y, x1: x + w, y1: y + d, id: e.id };
   }
   const c = e.cell ?? 0.8;
@@ -57,7 +59,7 @@ function dedupe(pts: Pt[]): Pt[] {
   });
 }
 
-function candidates(ca: Pt, cb: Pt): Pt[][] {
+function candidates(ca: Pt, cb: Pt, obstacles: Rect[]): Pt[][] {
   const out: Pt[][] = [];
   if (Math.abs(ca[0] - cb[0]) < 1e-6 || Math.abs(ca[1] - cb[1]) < 1e-6) out.push([ca, cb]);
   out.push([ca, [cb[0], ca[1]], cb]); // x 먼저
@@ -67,6 +69,11 @@ function candidates(ca: Pt, cb: Pt): Pt[][] {
   for (const k of [0, -1, 1, -2, 2, -3, 3]) {
     out.push([ca, [mx + k, ca[1]], [mx + k, cb[1]], cb]);
     out.push([ca, [ca[0], my + k], [cb[0], my + k], cb]);
+  }
+  // 장애물 가장자리 바로 바깥을 지나는 우회로
+  for (const r of obstacles) {
+    for (const x of [r.x0 - 0.35, r.x1 + 0.35]) out.push([ca, [x, ca[1]], [x, cb[1]], cb]);
+    for (const y of [r.y0 - 0.35, r.y1 + 0.35]) out.push([ca, [ca[0], y], [cb[0], y], cb]);
   }
   return out;
 }
@@ -89,10 +96,12 @@ function clip(pts: Pt[], ra: Rect, rb: Rect): Pt[] | null {
   return out;
 }
 
-function score(pts: Pt[], obstacles: Rect[]): number {
+function score(pts: Pt[], obstacles: Rect[], ends: [Rect, Rect]): number {
   let s = 0;
   for (let i = 1; i < pts.length; i++) {
     for (const r of obstacles) if (hits(pts[i - 1], pts[i], r)) s += 1000;
+    // 가운데 구간이 출발·도착 블록을 다시 지나도 안 된다
+    if (i > 1 && i < pts.length - 1) for (const r of ends) if (hits(pts[i - 1], pts[i], r)) s += 1000;
     s += Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]);
   }
   s += (pts.length - 2) * 3;
@@ -112,17 +121,16 @@ function route(a: Block | Shelf, b: Block | Shelf, all: (Block | Shelf)[], lane:
   const obstacles = all.filter((e) => e.id !== a.id && e.id !== b.id).map((e) => grow(footprint(e), AVOID));
   const ca = center(ra);
   const cb = center(rb);
-  // lane: 진행 방향에 수직으로 비켜 놓는다. 주 방향이 x면 y로, y면 x로.
+  // lane: x·y 두 축으로 함께 비켜 놓는다. ㄱ자 경로의 두 구간이 모두 옆으로 밀려 왕복 선이 겹치지 않는다.
   const off = lane * LANE;
-  const horiz = Math.abs(cb[0] - ca[0]) >= Math.abs(cb[1] - ca[1]);
-  const sa: Pt = horiz ? [ca[0], ca[1] + off] : [ca[0] + off, ca[1]];
-  const sb: Pt = horiz ? [cb[0], cb[1] + off] : [cb[0] + off, cb[1]];
+  const sa: Pt = [ca[0] + off, ca[1] + off];
+  const sb: Pt = [cb[0] + off, cb[1] + off];
   let best: Pt[] | null = null;
   let bestScore = Infinity;
-  for (const c of candidates(sa, sb)) {
+  for (const c of candidates(sa, sb, obstacles)) {
     const clipped = clip(dedupe(c), ra, rb);
     if (!clipped) continue;
-    const sc = score(clipped, obstacles);
+    const sc = score(clipped, obstacles, [ra, rb]);
     if (sc < bestScore) {
       bestScore = sc;
       best = clipped;
@@ -145,9 +153,10 @@ export function resolveRoutes(entities: Entity[]): Entity[] {
     if ((e.kind !== "flow" && e.kind !== "link") || e.route !== "ortho" || !e.between) return e;
     const a = byId.get(e.between[0]);
     const b = byId.get(e.between[1]);
-    if (!a || !b) return e;
+    // 경로를 못 찾으면 route를 지워 일반 흐름처럼 위층에 그린다(바닥층에 두면 블록에 가려진다).
+    if (!a || !b) return { ...e, route: undefined };
     const pts = route(a, b, solids, e.lane ?? 0);
-    if (!pts) return e;
+    if (!pts) return { ...e, route: undefined };
     if (e.kind === "flow") return { ...e, path: pts } as Flow;
     return { ...e, from: pts[0], to: pts[pts.length - 1], via: pts } as Link;
   });

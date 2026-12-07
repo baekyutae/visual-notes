@@ -37,7 +37,7 @@ const listShelf = (id: string, at: P2, texts: string[], label: string, tone: Ton
 const FTS_SLOTS = ["A·1", "B·2", "…", "D·12"];
 const VEC_SLOTS = ["C·1", "A·3", "…", "D·12"];
 const FTS = listShelf("fts", uv(-4, 8), FTS_SLOTS, "키워드 순위", "l3");
-const VEC = listShelf("vec", uv(-6, 10), VEC_SLOTS, "벡터 순위", "l3");
+const VEC = listShelf("vec", uv(-8, 12), VEC_SLOTS, "벡터 순위", "l3");
 
 // =========================================================================== 1절 요청 진입과 준비 확인
 const scene1: SceneDef = {
@@ -129,7 +129,7 @@ const scene1: SceneDef = {
 };
 
 // =========================================================================== 2절 질의 임베딩
-const WAIT_AT: P2 = uv(6.5, -4.5);
+const WAIT_AT: P2 = uv(10, -5);
 const scene2: SceneDef = {
   badge: "과정",
   controls: [

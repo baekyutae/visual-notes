@@ -231,7 +231,7 @@ const scene3: SceneDef = {
 
 // =========================================================================== 4절 소유권 검증
 const sql4 = (lit: boolean): Shelf =>
-  queue("sql", uv(7, 3.8), [
+  queue("sql", uv(10, -3.5), [
     { tone: lit ? "l3" : "paper", text: "FTS" },
     { tone: lit ? "l3" : "paper", text: "ANN" },
     { tone: lit ? "l3" : "paper", text: "게이트" },
@@ -277,7 +277,7 @@ const scene4: SceneDef = {
 // =========================================================================== 5절 운영자 권한
 const admin5 = host("admin", uv(-11, 7), "운영자", { labelPos: "front" });
 const rq = (on: boolean): Shelf =>
-  queue("rq", uv(4, 3.5), [{ tone: on ? "l4" : "paper", text: on ? "RB" : undefined }, { tone: "paper" }, { tone: "paper" }], { label: "rollback 큐" });
+  queue("rq", uv(3, -5), [{ tone: on ? "l4" : "paper", text: on ? "RB" : undefined }, { tone: "paper" }, { tone: "paper" }], { label: "rollback 큐" });
 
 const scene5: SceneDef = {
   badge: "과정",

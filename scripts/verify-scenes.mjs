@@ -221,7 +221,8 @@ try {
           const toolPillCollisions = pills.filter(p => ov(tools, p)).map(p => p.text);
           const overflowTexts = pills.filter(p => p.overflow).map(p => p.text);
           // 블록끼리 화면에서 겹치면 뒤 블록이 가려진다. 외곽선 상자가 작은 쪽 넓이의 25% 넘게 겹치면 보고한다.
-          const blocks = [...svg.querySelectorAll('.vn-block[data-id]')].map(el => {
+          // 선반(큐·칸)도 블록 위에 얹히면 가려지므로 함께 본다.
+          const blocks = [...svg.querySelectorAll('.vn-block[data-id], .vn-shelf[data-id]')].map(el => {
             const r = (el.querySelector(':scope > path.outline') ?? el).getBoundingClientRect();
             return { id: el.dataset.id, x: r.x, y: r.y, w: r.width, h: r.height };
           }).filter(b => b.w > 0);
