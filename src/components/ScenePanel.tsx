@@ -302,6 +302,9 @@ function useStageSplit(): [number, (v: number) => void] {
 /** 무대와 설명 사이의 가로 손잡이. 평소 보기(세로 배치)에서 무대 높이를 끌어서 바꾼다. */
 function StageGutter({ bodyRef, value, onChange }: { bodyRef: RefObject<HTMLDivElement | null>; value: number; onChange: (v: number) => void }) {
   const [active, setActive] = useState(false);
+  const cleanup = useRef<(() => void) | null>(null);
+  // 드래그 도중 언마운트되면 커서 클래스와 리스너가 남는다. 정리 함수를 보관해 언마운트 때 되돌린다.
+  useEffect(() => () => cleanup.current?.(), []);
   const onDown = (e: ReactPointerEvent) => {
     const body = bodyRef.current;
     if (!body) return;
@@ -319,9 +322,13 @@ function StageGutter({ bodyRef, value, onChange }: { bodyRef: RefObject<HTMLDivE
       document.body.classList.remove("vn-resizing-v");
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      cleanup.current = null;
     };
+    cleanup.current = up;
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
   const byKey = (e: ReactKeyboardEvent) => {
     if (e.key === "ArrowUp") onChange(value - 0.03);
