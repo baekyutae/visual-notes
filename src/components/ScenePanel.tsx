@@ -261,7 +261,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
             {idx < steps.length - 1 ? `다음: ${nextTitle}` : nextTitle ? `다음 절: ${nextTitle}` : "끝"} →
           </button>
           <span className="vn-hint">
-            <kbd>←</kbd> <kbd>→</kbd> 단계 · <kbd>R</kbd> 다시 · <kbd>Space</kbd> 정지
+            <kbd>←</kbd> <kbd>→</kbd> 단계 · <kbd>R</kbd> 다시 · <kbd>Space</kbd> 정지 · 휠 확대 · 끌어 이동
           </span>
         </div>
         </div>{/* vn-scene-info */}

@@ -83,6 +83,46 @@ const TOP_BAND_GAP = 6;
 const MARGIN = 1.22;
 /** 카메라 최소 폭(월드 단위). 요소가 적은 단계에서 블록이 지나치게 커지지 않게 막는다. */
 const MIN_W = 560;
+/**
+ * 인스턴스 간격 배율. 블록·선반의 위치만 원점 기준으로 벌리고 크기는 그대로 둬서
+ * 모든 쌍의 간격을 같은 비율로 넓힌다(중첩 요소의 작은 간격은 거의 그대로). 높이(z)는 유지해 쌓인 블록이 어긋나지 않게 한다.
+ * 레퍼런스(design-url-shortener) 기준 중심거리/블록폭 ≈ 1.5에 맞추려 올렸다.
+ */
+const SPREAD = 1.34;
+/** 사용자 확대 한계: 자동 틀 대비 최소 폭(=최대 확대)과 최대 폭(=최대 축소) */
+const ZOOM_IN_MAX = 5;
+const ZOOM_OUT_MAX = 2;
+
+type Coord = P3 | [number, number];
+/** x·y만 k배로 벌린다. z(높이)는 유지한다. */
+function spreadCoord(p: Coord, k: number): Coord {
+  return p.length === 3 ? [p[0] * k, p[1] * k, p[2]] : [p[0] * k, p[1] * k];
+}
+
+/** 위치를 벌려 인스턴스 간격을 넓힌 새 엔티티 배열. 크기는 그대로, 바닥 판만 함께 커진다. */
+function spreadEntities(entities: Entity[], k: number): Entity[] {
+  if (k === 1) return entities;
+  const s = (p: Coord) => spreadCoord(p, k);
+  return entities.map((e): Entity => {
+    switch (e.kind) {
+      case "block":
+      case "shelf":
+        return { ...e, at: s(e.at) as P3 };
+      case "plate":
+        return { ...e, at: s(e.at) as P3, size: [e.size[0] * k, e.size[1] * k] };
+      case "link":
+        return { ...e, from: s(e.from) as P3, to: s(e.to) as P3, via: e.via?.map(s) as P3[] | undefined };
+      case "flow":
+        return { ...e, path: e.path.map(s) as P3[] };
+      case "tag":
+        return { ...e, at: s(e.at) as P3, anchor: e.anchor ? (s(e.anchor) as P3) : e.anchor };
+      default:
+        return e;
+    }
+  });
+}
+
+const clampZoom = (nw: number, camW: number) => Math.min(camW * ZOOM_OUT_MAX, Math.max(camW / ZOOM_IN_MAX, nw));
 
 /**
  * 카메라 틀을 정한다.
@@ -130,8 +170,8 @@ function sameBox(a: Box | null, b: Box) {
 export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, reduced }, ref) {
   const uid = useId().replace(/:/g, "");
   const focus = step.focus ? new Set(step.focus) : null;
-  // route: "ortho"인 흐름·선은 다른 블록을 피하는 격자 축 경로로 바꿔 둔다.
-  const entities = useMemo(() => resolveRoutes(step.entities), [step.entities]);
+  // 인스턴스 간격을 벌린 뒤 route: "ortho" 흐름·선을 격자 축 경로로 바꾼다.
+  const entities = useMemo(() => resolveRoutes(spreadEntities(step.entities, SPREAD)), [step.entities]);
   const sorted = useMemo(() => [...entities].sort((a, b) => depth(a) - depth(b)), [entities]);
   const obstacles = useMemo(() => collectObstacles(entities), [entities]);
   const labels = useMemo(() => placeLabels(collectLabels(entities), obstacles), [entities, obstacles]);
@@ -188,6 +228,76 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
   // 직전 단계의 요소 목록과 카메라 틀. 렌더 중에는 읽기만 하고 커밋 뒤에 갱신한다.
   const prev = useRef<{ keys: Set<string>; cam: Box | null }>({ keys: new Set(), cam: null });
   const cam = useMemo(() => frameCamera(content, stage, topPx, prev.current.cam), [content, stage, topPx]);
+
+  // 사용자 확대·이동. userView가 있으면 자동 카메라 대신 이 틀을 쓴다(단계를 넘기거나 리셋하면 null로 돌아가 자동 복귀).
+  const [userView, setUserView] = useState<Box | null>(null);
+  const [panning, setPanning] = useState(false);
+  useEffect(() => setUserView(null), [step]);
+  const view = userView ?? cam;
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const camRef = useRef(cam);
+  camRef.current = cam;
+
+  // 휠=확대, 드래그(마우스)=이동, 두 손가락=확대/이동. 한 손가락 터치는 페이지 스크롤을 막지 않는다.
+  useEffect(() => {
+    const el = svgEl.current;
+    if (!el) return;
+    const pts = new Map<number, { x: number; y: number }>();
+    const rectOf = () => el.getBoundingClientRect();
+    const zoomTo = (nw: number, clientX: number, clientY: number) => {
+      const r = rectOf();
+      const V = viewRef.current;
+      const w = clampZoom(nw, camRef.current[2]);
+      const h = w * (V[3] / V[2]);
+      const fx = (clientX - r.left) / r.width;
+      const fy = (clientY - r.top) / r.height;
+      const wx = V[0] + fx * V[2];
+      const wy = V[1] + fy * V[3];
+      setUserView([wx - fx * w, wy - fy * h, w, h]);
+    };
+    const onWheel = (ev: WheelEvent) => {
+      ev.preventDefault();
+      zoomTo(viewRef.current[2] / Math.exp(-ev.deltaY * 0.0015), ev.clientX, ev.clientY);
+    };
+    // 마우스 드래그로만 이동한다. 터치는 브라우저 기본 스크롤·핀치줌과 충돌하므로 받지 않는다(모바일은 집중 보기 대신 상·하 배치).
+    const onDown = (ev: PointerEvent) => {
+      if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+      pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      el.setPointerCapture?.(ev.pointerId);
+      setPanning(true);
+    };
+    const onMove = (ev: PointerEvent) => {
+      const last = pts.get(ev.pointerId);
+      if (!last) return;
+      const r = rectOf();
+      const V = viewRef.current;
+      pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      const dx = ((ev.clientX - last.x) / r.width) * V[2];
+      const dy = ((ev.clientY - last.y) / r.height) * V[3];
+      setUserView([V[0] - dx, V[1] - dy, V[2], V[3]]);
+      ev.preventDefault();
+    };
+    const onUp = (ev: PointerEvent) => {
+      pts.delete(ev.pointerId);
+      if (pts.size === 0) setPanning(false);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      document.body.classList.remove("vn-resizing-v");
+    };
+    // svg 요소가 생긴 뒤 한 번만 붙인다. 최신 틀은 viewRef/camRef로 읽는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage.w]);
   // frame으로 확대하면 틀 밖 요소의 이름표가 가장자리에서 잘리거나 위쪽 띠(타일·버튼) 밑에 걸린다.
   // 화면 안(위쪽 띠 아래)에 다 들어오지 않는 이름표는 그리지 않는다. 틀 안 요소의 이름표는 카메라 범위에 포함돼 늘 보인다.
   const shownLabels = useMemo(() => {
@@ -229,17 +339,18 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
   const camT = resized ? { duration: 0 } : moveT;
 
   return (
+    <>
     <motion.svg
       ref={setSvg}
-      className="vn-stage-svg"
+      className={`vn-stage-svg ${panning ? "is-panning" : ""} ${userView ? "is-zoomed" : ""}`}
       role="img"
       aria-label={`${step.title}. ${step.body}`}
       initial={false}
-      animate={{ viewBox: cam.join(" ") }}
-      transition={camT}
+      animate={{ viewBox: view.join(" ") }}
+      transition={userView ? { duration: 0 } : camT}
       preserveAspectRatio="xMidYMid meet"
     >
-      <StageDefs uid={uid} view={cam} />
+      <StageDefs uid={uid} view={view} />
       <Grid uid={uid} />
       <AnimatePresence initial={false}>
         {sorted.map((e) => {
@@ -305,6 +416,15 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
         </AnimatePresence>
       </g>
     </motion.svg>
+    {userView && (
+      <button className="vn-view-reset" onClick={() => setUserView(null)} title="화면 맞춤 (자동 복귀)">
+        <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        화면 맞춤
+      </button>
+    )}
+    </>
   );
 });
 
