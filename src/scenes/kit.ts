@@ -143,5 +143,21 @@ export const go = (s: P3, e: P3, lift = 0.9): P3[] => [s, [(s[0] + e[0]) / 2, (s
 export const arc = (a: Block | Shelf, b: Block | Shelf, lift = 0.9): P3[] =>
   go(a.kind === "block" ? topOf(a, 0.15) : queueTop(a), b.kind === "block" ? topOf(b, 0.15) : queueTop(b), lift);
 
+/** 흐름·선의 기본 끝점(렌더러가 격자 경로를 못 찾을 때 쓰는 값) */
+const anchorOf = (e: Block | Shelf): P3 => (e.kind === "block" ? topOf(e, 0.15) : queueTop(e));
+
+/**
+ * 두 요소를 격자 축을 따라 잇는 흐름. 렌더러가 다른 블록을 피해 한두 번 꺾이는 바닥 경로를 고르고,
+ * 블록 뒤를 지나면 블록에 가려진다. 요청·응답처럼 같은 두 요소를 오가면 lane(±1)으로 비켜 놓는다.
+ */
+export const wire = (id: string, a: Block | Shelf, b: Block | Shelf, tone: Tone, label?: string, o: Partial<Flow> = {}): Flow => ({
+  kind: "flow", id, path: [anchorOf(a), anchorOf(b)], tone, label, route: "ortho", between: [a.id, b.id], ...o,
+});
+
+/** 두 요소를 격자 축 경로로 잇는 고정 연결선(패킷 없음). 구성도의 배선에 쓴다. */
+export const pipe = (id: string, a: Block | Shelf, b: Block | Shelf, o: Partial<Link> = {}): Link => ({
+  kind: "link", id, from: anchorOf(a), to: anchorOf(b), style: "cable", route: "ortho", between: [a.id, b.id], ...o,
+});
+
 export const slots = (n: number, tone: Tone, text?: (i: number) => string | undefined): Slot[] =>
   Array.from({ length: n }, (_, i) => ({ tone, text: text?.(i) }));

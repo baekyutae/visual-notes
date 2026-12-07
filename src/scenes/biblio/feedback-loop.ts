@@ -1,31 +1,41 @@
 // biblio/feedback-loop — 피드백에서 모델 배포·롤백까지. 절마다 장면, 장면마다 단계.
 // 근거: Biblio bdb2cde services/core-api(feedback·admin), services/feedback-ingestion-pipeline,
 // services/feedback-loop-pipeline. 지표 수치·버전 이름·건수는 설명용 예시다.
-import type { Entity, LessonScenes, P3, SceneDef, Shelf, Step, Tone } from "../types";
-import { above, flow, host, queue, store, svc, tag, topOf } from "../kit";
+import type { Entity, LessonScenes, SceneDef, Shelf, Step, Tone } from "../types";
+import { above, host, pipe, queue, store, svc, tag, uv, wire } from "../kit";
 
-// ---- 공통 부품 ----
-const pg = (at: [number, number], o = {}) => store("pg", at, "PostgreSQL", o);
-const gcs = (at: [number, number], o = {}) => store("gcs", at, "GCS", o);
-/** 큐 칸 3개짜리 PGMQ 큐. 칸 하나는 0.8이다. */
-const pgmq = (id: string, at: P3, label: string, filled: number): Shelf =>
+// ---- 세계: 이 레슨의 구성요소는 여기서 한 번만 정의하고 모든 절·단계에 함께 둔다 ----
+const W = {
+  user: host("user", uv(-10, 8), "브라우저", { labelPos: "front" }),
+  core: svc("core", uv(-5, 5), "Core API"),
+  pg: store("pg", uv(0, 5), "PostgreSQL"),
+  fip: svc("fip", uv(-4, -1), "Feedback Ingestion Pipeline"),
+  gcs: store("gcs", uv(2, -1), "GCS"),
+  sched: svc("sched", uv(-3, 11.5), "scheduler", { labelPos: "front" }),
+  worker: svc("worker", uv(6, 5), "feedback-loop-pipeline"),
+  emb: svc("emb", uv(11, -1), "임베딩 엔드포인트"),
+  search: svc("search", uv(11, 9), "Search Service", { labelPos: "front" }),
+};
+/** 절마다 바뀌는 라벨만 덮어쓴 세계 전체 (id·좌표는 그대로) */
+const world = (labels: Partial<Record<keyof typeof W, string>> = {}): Entity[] => [
+  ...(Object.keys(W) as (keyof typeof W)[]).map((k) => (labels[k] ? { ...W[k], label: labels[k] } : W[k])),
+  // 구성도의 고정 배선: 강의 본문에 나오는 실제 연결만
+  pipe("p-core-pg", W.core, W.pg),
+  pipe("p-fip-gcs", W.fip, W.gcs),
+  pipe("p-wk-pg", W.worker, W.pg),
+  pipe("p-wk-gcs", W.worker, W.gcs),
+];
+/** 큐 칸 3개짜리 PGMQ 큐. 칸 하나는 0.8이다. 절 전용 요소라 단계마다 더했다 뺀다. */
+const Q_AT = uv(3, 10);
+const pgmq = (label: string, filled: number): Shelf =>
   queue(
-    id,
-    at,
+    "q",
+    Q_AT,
     Array.from({ length: 3 }, (_, i) => ({ tone: (i < filled ? "l4" : "paper") as Tone, text: i < filled ? "M" : undefined })),
     { label },
   );
-/** 큐 윗면 가운데 (흐름의 출발·도착점) */
-const qTop = (at: P3): P3 => [at[0] + 1.2, at[1] + 0.4, 0.5];
 
 // =========================================================================== 1절 피드백 수집
-const S1 = {
-  user: host("user", [-2.6, 6.4], "브라우저", { labelPos: "front" }),
-  core: svc("core", [0.4, 3.4], "Core API"),
-  pg: pg([-2.4, 0.4]),
-  fip: svc("fip", [3.6, 0.2], "Feedback Ingestion Pipeline"),
-  gcs: gcs([5.0, 4.4], { labelPos: "front" }),
-};
 const scene1: SceneDef = {
   badge: "과정",
   controls: [
@@ -41,12 +51,7 @@ const scene1: SceneDef = {
   ],
   defaults: { event: "ok" },
   steps: ({ event }) => {
-    const base: Entity[] = [S1.user, S1.core, S1.pg, S1.fip, S1.gcs];
-    const uTop = topOf(S1.user, 0.15);
-    const cTop = topOf(S1.core, 0.15);
-    const pTop = topOf(S1.pg, 0.15);
-    const fTop = topOf(S1.fip, 0.15);
-    const gTop = topOf(S1.gcs, 0.15);
+    const base = world();
     const ok = event === "ok";
     return [
       {
@@ -54,7 +59,8 @@ const scene1: SceneDef = {
         body: "사용자가 검색 응답에 좋아요를 누른다. 브라우저가 그 응답의 req_id와 평가값을 Core API로 보낸다.",
         changed: [["+", "POST /feedbacks"]],
         focus: ["user", "core"],
-        entities: [...base, flow("fb", [uTop, cTop], "req", "req_id · LIKE")],
+        frame: ["user", "core", "fb"],
+        entities: [...base, wire("fb", W.user, W.core, "req", "req_id · LIKE")],
         tiles: [
           { label: "평가값", value: "LIKE 또는 DISLIKE" },
           { label: "성공 응답", value: "201", tone: "res" },
@@ -65,7 +71,8 @@ const scene1: SceneDef = {
         body: "Core API가 req_id로 검색 응답 스냅샷을 찾는다. 스냅샷이 없거나 다른 사용자 것이거나 만료됐으면 거절한다.",
         changed: [["+", "스냅샷 조회"]],
         focus: ["core", "pg"],
-        entities: [...base, flow("snap", [cTop, [-0.6, 1.6, 3.0], pTop], "req", "search_response_snapshot")],
+        frame: ["core", "pg", "snap"],
+        entities: [...base, wire("snap", W.core, W.pg, "req", "search_response_snapshot")],
         tiles: [
           { label: "없음 · 만료", value: "404", tone: "bad" },
           { label: "다른 사용자", value: "403", tone: "bad" },
@@ -76,7 +83,8 @@ const scene1: SceneDef = {
         body: "Core API가 스냅샷 내용으로 이벤트를 만들어 HTTP로 보낸다. event_id는 사용자·req_id·평가값에서 나오므로 같은 입력은 같은 값이다.",
         changed: [["+", "event_id = uuid5(…)"], ["+", "HTTP 전달"]],
         focus: ["core", "fip"],
-        entities: [...base, flow("send", [cTop, [2.6, 1.4, 3.2], fTop], "req", "피드백 이벤트"), tag("eid", above(S1.core, 1.0), "event_id = uuid5", "l7")],
+        frame: ["core", "fip", "send", "eid"],
+        entities: [...base, wire("send", W.core, W.fip, "req", "피드백 이벤트"), tag("eid", above(W.core, 1.0), "event_id = uuid5", "l7")],
         tiles: [
           { label: "시도", value: "3회 · 2초 제한 (기본값)" },
           { label: "끝내 실패", value: "500", tone: "bad" },
@@ -91,7 +99,8 @@ const scene1: SceneDef = {
         changed: [["+", ok ? "feedback/raw_logs/…" : "feedback/error_logs/…"]],
         controls: ["event"],
         focus: ["fip", "gcs"],
-        entities: [...base, flow("sink", [fTop, [5.2, 2.2, 2.8], gTop], ok ? "res" : "bad", ok ? "raw_logs" : "error_logs")],
+        frame: ["fip", "gcs", "sink"],
+        entities: [...base, wire("sink", W.fip, W.gcs, ok ? "res" : "bad", ok ? "raw_logs" : "error_logs")],
         tiles: [
           { label: "경로", value: ok ? "feedback/raw_logs/" : "feedback/error_logs/", tone: ok ? "res" : "bad" },
           { label: "묶음", value: "100건 또는 10초 (기본값)" },
@@ -102,28 +111,18 @@ const scene1: SceneDef = {
 };
 
 // =========================================================================== 2절 데이터셋 생성
-const Q2_AT: P3 = [-0.6, 6.0, 0];
-const S2 = {
-  sched: svc("sched", [-3.0, 3.6], "scheduler"),
-  worker: svc("worker", [1.4, 1.6], "dataset-worker"),
-  gcs: gcs([4.8, -1.6]),
-  pg: pg([4.8, 4.2], { labelPos: "front" }),
-};
 const scene2: SceneDef = {
   badge: "과정",
   steps: () => {
-    const sTop = topOf(S2.sched, 0.15);
-    const wTop = topOf(S2.worker, 0.15);
-    const gTop = topOf(S2.gcs, 0.15);
-    const pTop = topOf(S2.pg, 0.15);
-    const base = (filled: number): Entity[] => [S2.sched, S2.worker, S2.gcs, S2.pg, pgmq("q", Q2_AT, "feedback.dataset", filled)];
+    const base = (filled: number): Entity[] => [...world({ worker: "dataset-worker" }), pgmq("feedback.dataset", filled)];
     return [
       {
         title: "03:00 요청",
         body: "scheduler가 매일 03:00 KST에 데이터셋 생성 요청을 feedback.dataset 큐에 넣는다. dataset-worker가 이 큐를 읽는다.",
         changed: [["+", "DATASET_GENERATION_REQUEST"]],
         focus: ["sched", "q"],
-        entities: [...base(1), flow("enq", [sTop, qTop(Q2_AT)], "l4", "데이터셋 요청")],
+        frame: ["sched", "q", "worker", "enq"],
+        entities: [...base(1), wire("enq", W.sched, pgmq("feedback.dataset", 1), "l4", "데이터셋 요청")],
         tiles: [
           { label: "일정", value: "매일 03:00 KST (기본값)" },
           { label: "기간", value: "30일 (매니페스트에 기록)" },
@@ -134,7 +133,8 @@ const scene2: SceneDef = {
         body: "dataset-worker가 raw_logs 접두 경로 아래 로그를 모두 내려받는다. 같은 event_id는 가장 늦은 한 건만 남긴다.",
         changed: [["+", "원본 이벤트"], ["-", "중복 event_id"]],
         focus: ["worker", "gcs"],
-        entities: [...base(0), flow("read", [gTop, [3.4, 0.0, 3.0], wTop], "res", "raw_logs 전체")],
+        frame: ["worker", "gcs", "read"],
+        entities: [...base(0), wire("read", W.gcs, W.worker, "res", "raw_logs 전체")],
         tiles: [
           { label: "입력 (예시)", value: "이벤트 120건" },
           { label: "중복 제거 뒤 (예시)", value: "100건" },
@@ -145,7 +145,8 @@ const scene2: SceneDef = {
         body: "좋아요(LIKE) 이벤트마다 검색 단위 그룹을 만든다. 청크 본문은 지금 DB의 chunk.text에서 다시 읽는다.",
         changed: [["+", "positives · negatives"]],
         focus: ["worker", "pg"],
-        entities: [...base(0), flow("text", [pTop, [3.6, 3.0, 2.8], wTop], "res", "chunk.text"), tag("grp", above(S2.worker, 1.0), "LIKE만 그룹", "l7")],
+        frame: ["worker", "pg", "text", "grp"],
+        entities: [...base(0), wire("text", W.pg, W.worker, "res", "chunk.text"), tag("grp", above(W.worker, 1.0), "LIKE만 그룹", "l7")],
         tiles: [
           { label: "positive", value: "인용된 청크 (0.8)", tone: "res" },
           { label: "negative", value: "노출·미인용 (0.4) · 무작위 (0.2)", tone: "warn" },
@@ -157,7 +158,8 @@ const scene2: SceneDef = {
         key: "그룹 10개 이상, negative 20개 이상인 데이터셋만 학습에 쓴다.",
         changed: [["+", "dataset-{UTC 시각}/"]],
         focus: ["worker", "gcs"],
-        entities: [...base(0), flow("write", [wTop, [3.4, 0.0, 3.0], gTop], "req", "train.jsonl · manifest.json")],
+        frame: ["worker", "gcs", "write"],
+        entities: [...base(0), wire("write", W.worker, W.gcs, "req", "train.jsonl · manifest.json")],
         tiles: [
           { label: "그룹 (예시)", value: "14개 ≥ 10", tone: "res" },
           { label: "negative (예시)", value: "31개 ≥ 20", tone: "res" },
@@ -169,13 +171,6 @@ const scene2: SceneDef = {
 };
 
 // =========================================================================== 3절 학습과 평가
-const Q3_AT: P3 = [-0.6, 6.0, 0];
-const S3 = {
-  sched: svc("sched", [-3.0, 3.6], "scheduler"),
-  worker: svc("worker", [1.4, 1.6], "train-release-worker"),
-  gcs: gcs([4.8, -1.6]),
-  pg: pg([4.8, 4.2], { labelPos: "front" }),
-};
 type Metrics = { recall: number; mrr: number; ndcg: number };
 const BASELINE: Metrics = { recall: 0.6, mrr: 0.5, ndcg: 0.55 };
 const CANDIDATE: Record<string, Metrics | null> = {
@@ -199,11 +194,7 @@ const scene3: SceneDef = {
   ],
   defaults: { eval: "pass" },
   steps: ({ eval: ev }) => {
-    const sTop = topOf(S3.sched, 0.15);
-    const wTop = topOf(S3.worker, 0.15);
-    const gTop = topOf(S3.gcs, 0.15);
-    const pTop = topOf(S3.pg, 0.15);
-    const base = (filled: number): Entity[] => [S3.sched, S3.worker, S3.gcs, S3.pg, pgmq("q", Q3_AT, "feedback.training", filled)];
+    const base = (filled: number): Entity[] => [...world({ worker: "train-release-worker" }), pgmq("feedback.training", filled)];
     const cand = CANDIDATE[String(ev)] ?? null;
     const cell = (k: keyof Metrics) => {
       const b = BASELINE[k].toFixed(2);
@@ -222,16 +213,22 @@ const scene3: SceneDef = {
         body: "scheduler가 매주 월요일 04:00 KST에 학습 요청을 feedback.training 큐에 넣는다. train-release-worker가 이 큐를 읽는다.",
         changed: [["+", "TRAINING_REQUEST"]],
         focus: ["sched", "q"],
-        entities: [...base(1), flow("enq", [sTop, qTop(Q3_AT)], "l4", "학습 요청")],
-        tiles: [{ label: "일정", value: "매주 월 04:00 KST (기본값)" }],
+        frame: ["sched", "q", "worker", "enq"],
+        entities: [...base(1), wire("enq", W.sched, pgmq("feedback.training", 1), "l4", "학습 요청")],
+        tiles: [
+          { label: "일정", value: "매주 월 04:00 KST (기본값)" },
+          { label: "서빙 중인 모델", value: "그대로 유지" },
+        ],
       },
       {
         title: "실행 슬롯",
         body: "train-release-worker가 eligible인 최신 데이터셋을 고르고 실행 슬롯을 잡는다. 실행 중인 run이 없으므로 새 run이 RUNNING이 된다.",
         changed: [["+", "ml_pipeline_run: RUNNING"]],
         focus: ["worker", "pg"],
-        entities: [...base(0), flow("slot", [wTop, [3.6, 3.0, 2.8], pTop], "req", "run 만들기")],
+        frame: ["worker", "pg", "slot"],
+        entities: [...base(0), wire("slot", W.worker, W.pg, "req", "run 만들기")],
         tiles: [
+          { label: "run 상태", value: "RUNNING", tone: "res" },
           { label: "슬롯", value: "RUNNING 1 · PENDING 1" },
           { label: "새 요청이 또 오면", value: "기존 PENDING → SUPERSEDED", tone: "warn" },
         ],
@@ -241,8 +238,10 @@ const scene3: SceneDef = {
         body: "학습 단계는 active 모델 파일을 후보 버전 경로로 복제한다. 그리고 데이터셋에서 단어 가중치 파일만 새로 만든다.",
         changed: [["+", "후보 모델 경로 (복제본)"], ["+", "scoring_artifact.json"]],
         focus: ["worker", "gcs"],
-        entities: [...base(0), flow("train", [wTop, [3.4, 0.0, 3.0], gTop], "req", "복제 · 단어 가중치")],
+        frame: ["worker", "gcs", "train"],
+        entities: [...base(0), wire("train", W.worker, W.gcs, "req", "복제 · 단어 가중치")],
         tiles: [
+          { label: "run 상태", value: "RUNNING", tone: "res" },
           { label: "학습 방식", value: "local-weighted-token-v1" },
           { label: "BGE-M3 미세조정", value: "하지 않음", tone: "warn" },
         ],
@@ -254,8 +253,10 @@ const scene3: SceneDef = {
         changed: [["~", `run: ${outcome.status}`]],
         controls: ["eval"],
         focus: ["worker"],
-        entities: [...base(0), tag("st", above(S3.worker, 1.0), outcome.status, outcome.tone)],
+        frame: ["worker", "pg", "st"],
+        entities: [...base(0), tag("st", above(W.worker, 1.0), outcome.status, outcome.tone)],
         tiles: [
+          { label: "run 상태", value: outcome.status, tone: outcome.tone },
           { label: "recall@5 기준·후보", ...cell("recall") },
           { label: "MRR@5 기준·후보", ...cell("mrr") },
           { label: "nDCG@5 기준·후보", ...cell("ndcg") },
@@ -268,12 +269,6 @@ const scene3: SceneDef = {
 };
 
 // =========================================================================== 4절 후보 배포
-const S4 = {
-  worker: svc("worker", [-2.8, 4.6], "train-release-worker", { labelPos: "front" }),
-  pg: pg([-1.4, 0.0]),
-  emb: svc("emb", [3.8, -0.8], "임베딩 엔드포인트"),
-  ss: svc("search", [4.4, 4.4], "Search Service", { labelPos: "front" }),
-};
 const scene4: SceneDef = {
   badge: "과정",
   controls: [
@@ -289,11 +284,7 @@ const scene4: SceneDef = {
   ],
   defaults: { reload: "ok" },
   steps: ({ reload }) => {
-    const wTop = topOf(S4.worker, 0.15);
-    const pTop = topOf(S4.pg, 0.15);
-    const eTop = topOf(S4.emb, 0.15);
-    const sTop = topOf(S4.ss, 0.15);
-    const base: Entity[] = [S4.worker, S4.pg, S4.emb, S4.ss];
+    const base = world({ worker: "train-release-worker" });
     const ok = reload === "ok";
     const head: Step[] = [
       {
@@ -301,8 +292,10 @@ const scene4: SceneDef = {
         body: "train-release-worker가 model_release를 STABLE에서 CANDIDATE_REINDEXING으로 바꾼다. 후보 모델 버전과 후보 인덱스 이름도 적는다.",
         changed: [["~", "release_status: CANDIDATE_REINDEXING"]],
         focus: ["worker", "pg"],
-        entities: [...base, flow("open", [wTop, [-1.4, 2.6, 3.0], pTop], "req", "후보 릴리스 열기")],
+        frame: ["worker", "pg", "open"],
+        entities: [...base, wire("open", W.worker, W.pg, "req", "후보 릴리스 열기")],
         tiles: [
+          { label: "release_status", value: "CANDIDATE_REINDEXING", tone: "warn" },
           { label: "후보 인덱스", value: "candidate-index-{버전}" },
           { label: "열 수 있는 상태", value: "STABLE일 때만" },
         ],
@@ -315,15 +308,17 @@ const scene4: SceneDef = {
         changed: ok ? [["+", "후보 모델 로드"]] : [["~", "run: DEPLOYMENT_BLOCKED"]],
         controls: ["reload"],
         focus: ["worker", "emb"],
+        frame: ["worker", "emb", "reload"],
         entities: [
           ...base,
           ok
-            ? flow("reload", [wTop, [0.8, 1.6, 3.4], eTop], "req", "POST /internal/reload-models")
-            : flow("reload", [wTop, [0.8, 1.6, 3.4], eTop], "bad", "후보 준비 안 됨", { fail: true }),
+            ? wire("reload", W.worker, W.emb, "req", "POST /internal/reload-models")
+            : wire("reload", W.worker, W.emb, "bad", "후보 준비 안 됨", { fail: true }),
         ],
         tiles: [
           { label: "실패 횟수", value: ok ? "0" : "5 / 5", tone: ok ? "neutral" : "bad" },
           { label: "run 상태", value: ok ? "READY_FOR_RELEASE" : "DEPLOYMENT_BLOCKED", tone: ok ? "neutral" : "bad" },
+          { label: "release_status", value: "CANDIDATE_REINDEXING", tone: "warn" },
         ],
       },
     ];
@@ -338,14 +333,15 @@ const scene4: SceneDef = {
           changed: [["~", "run: DEPLOYMENT_BLOCKED"], ["-", "전환 · 검색 대상 재로드 없음"]],
           controls: ["reload"],
           focus: ["pg", "search"],
+          frame: ["pg", "search", "st", "ss"],
           entities: [
             ...base,
-            tag("st", above(S4.pg, 1.0), "CANDIDATE_REINDEXING (추정)", "warn"),
-            tag("ss", above(S4.ss, 1.0), "active · previous 그대로", "neutral"),
+            tag("st", above(W.pg, 1.0), "CANDIDATE_REINDEXING (추정)", "warn"),
+            tag("ss", above(W.search, 1.0), "active · previous 그대로", "neutral"),
           ],
           tiles: [
             { label: "run 상태", value: "DEPLOYMENT_BLOCKED", tone: "bad" },
-            { label: "release_status (추정)", value: "CANDIDATE_REINDEXING", tone: "warn" },
+            { label: "release_status", value: "CANDIDATE_REINDEXING (추정)", tone: "warn" },
             { label: "검색 대상", value: "변경 없음" },
           ],
         },
@@ -358,7 +354,13 @@ const scene4: SceneDef = {
         body: "후보가 모든 엔드포인트에서 준비됐고 옛 세대 영상이 없으면 전환한다. 후보가 active가 되고 기존 active는 previous로 내려간다.",
         changed: [["~", "active ← 후보"], ["~", "previous ← 기존 active"], ["+", "스냅샷 ACTIVE · PREVIOUS_STABLE"]],
         focus: ["worker", "pg"],
-        entities: [...base, flow("cut", [wTop, [-1.4, 2.6, 3.0], pTop], "req", "cutover")],
+        frame: ["worker", "pg", "cut", "act", "prev"],
+        entities: [
+          ...base,
+          wire("cut", W.worker, W.pg, "req", "cutover"),
+          tag("act", above(W.pg, 1.0), "active: 후보 모델", "res"),
+          tag("prev", above(W.pg, 1.9), "previous: 기존 모델", "neutral"),
+        ],
         tiles: [
           { label: "release_status", value: "STABLE", tone: "res" },
           { label: "검색 대상", value: "active + previous" },
@@ -371,21 +373,24 @@ const scene4: SceneDef = {
         changed: [["+", "POST /internal/reload-serving-targets"], ["~", "run: DEPLOY_COMPLETED"]],
         controls: ["reload"],
         focus: ["worker", "search"],
-        entities: [...base, flow("serve", [wTop, [0.8, 5.0, 3.0], sTop], "req", "reload-serving-targets")],
-        tiles: [{ label: "run 상태", value: "DEPLOY_COMPLETED", tone: "res" }],
+        frame: ["worker", "search", "serve", "pg", "act", "prev"],
+        entities: [
+          ...base,
+          wire("serve", W.worker, W.search, "req", "reload-serving-targets"),
+          tag("act", above(W.pg, 1.0), "active: 후보 모델", "res"),
+          tag("prev", above(W.pg, 1.9), "previous: 기존 모델", "neutral"),
+        ],
+        tiles: [
+          { label: "run 상태", value: "DEPLOY_COMPLETED", tone: "res" },
+          { label: "release_status", value: "STABLE", tone: "res" },
+          { label: "검색 대상", value: "active + previous" },
+        ],
       },
     ];
   },
 };
 
 // =========================================================================== 5절 롤백
-const Q5_AT: P3 = [2.6, 4.6, 0];
-const S5 = {
-  admin: host("admin", [-3.0, 6.6], "운영자 (ADMIN)", { labelPos: "front" }),
-  core: svc("core", [-1.6, 2.6], "Core API"),
-  worker: svc("worker", [3.8, -0.8], "rollback-worker"),
-  pg: pg([5.0, 3.6], { labelPos: "front" }),
-};
 const scene5: SceneDef = {
   badge: "과정",
   controls: [
@@ -401,24 +406,25 @@ const scene5: SceneDef = {
   ],
   defaults: { match: "same" },
   steps: ({ match }) => {
-    const aTop = topOf(S5.admin, 0.15);
-    const cTop = topOf(S5.core, 0.15);
-    const wTop = topOf(S5.worker, 0.15);
-    const pTop = topOf(S5.pg, 0.15);
-    const base = (filled: number): Entity[] => [S5.admin, S5.core, S5.worker, S5.pg, pgmq("q", Q5_AT, "feedback.rollback.high", filled)];
+    const base = (filled: number): Entity[] => [
+      ...world({ user: "운영자 (ADMIN)", worker: "rollback-worker" }),
+      pgmq("feedback.rollback.high", filled),
+    ];
     const same = match === "same";
     const head: Step[] = [
       {
         title: "롤백 요청",
         body: "운영자가 롤백을 요청하면 Core API가 릴리스를 확인하고 ROLLBACK_REQUEST를 큐에 넣는다. 응답은 202다.",
         changed: [["+", "ROLLBACK_REQUEST"]],
-        focus: ["admin", "core", "q"],
+        focus: ["user", "core", "q"],
+        frame: ["user", "core", "q", "req", "enq"],
         entities: [
           ...base(1),
-          flow("req", [aTop, cTop], "req", "POST /admin/model-release/rollback"),
-          flow("enq", [cTop, [1.8, 3.8, 1.8], qTop(Q5_AT)], "l4", "예상 버전 · 예상 전환 시각"),
+          wire("req", W.user, W.core, "req", "POST /admin/model-release/rollback"),
+          wire("enq", W.core, pgmq("feedback.rollback.high", 1), "l4", "예상 버전 · 예상 전환 시각"),
         ],
         tiles: [
+          { label: "release_status", value: "STABLE", tone: "res" },
           { label: "Core API 조건", value: "STABLE · 이전 스냅샷 있음" },
           { label: "조건 불충족", value: "409", tone: "bad" },
         ],
@@ -431,12 +437,16 @@ const scene5: SceneDef = {
         changed: same ? [["+", "롤백 시작"]] : [["+", "stale_request (변경 없음)"]],
         controls: ["match"],
         focus: ["worker", "pg"],
+        frame: ["worker", "pg", "cmp", "st"],
         entities: [
           ...base(0),
-          flow("cmp", [wTop, [4.8, 1.6, 3.2], pTop], same ? "req" : "warn", "model_release 비교"),
-          tag("st", above(S5.worker, 1.0), same ? "일치" : "stale_request", same ? "l7" : "warn"),
+          wire("cmp", W.worker, W.pg, same ? "req" : "warn", "model_release 비교"),
+          tag("st", above(W.worker, 1.0), same ? "일치" : "stale_request", same ? "l7" : "warn"),
         ],
-        tiles: [{ label: "결과", value: same ? "롤백 진행" : "변경 없음", tone: same ? "neutral" : "warn" }],
+        tiles: [
+          { label: "release_status", value: "STABLE", tone: "res" },
+          { label: "결과", value: same ? "롤백 진행" : "변경 없음", tone: same ? "neutral" : "warn" },
+        ],
       },
     ];
     if (!same) {
@@ -449,10 +459,11 @@ const scene5: SceneDef = {
           changed: [["-", "프로젝트 제외 · 롤백 준비 · 복원 없음"], ["~", "메시지: archive"]],
           controls: ["match"],
           focus: ["worker", "q"],
+          frame: ["worker", "q", "pg", "st", "pgst"],
           entities: [
             ...base(0),
-            tag("st", above(S5.worker, 1.0), "stale_request", "warn"),
-            tag("pgst", above(S5.pg, 1.0), "STABLE 그대로", "neutral"),
+            tag("st", above(W.worker, 1.0), "stale_request", "warn"),
+            tag("pgst", above(W.pg, 1.0), "STABLE 그대로", "neutral"),
           ],
           tiles: [
             { label: "release_status", value: "STABLE (변경 없음)" },
@@ -469,8 +480,10 @@ const scene5: SceneDef = {
         body: "문제 모델로 임베딩한 청크가 있는 프로젝트를 ROLLBACK_EXCLUDED로 바꾼다. 그다음 릴리스를 ROLLBACK_PREPARING으로 바꾼다.",
         changed: [["~", "프로젝트: ROLLBACK_EXCLUDED"], ["~", "release_status: ROLLBACK_PREPARING"]],
         focus: ["worker", "pg"],
-        entities: [...base(0), flow("prep", [wTop, [4.8, 1.6, 3.2], pTop], "warn", "검색 제외 · 준비 상태")],
+        frame: ["worker", "pg", "prep"],
+        entities: [...base(0), wire("prep", W.worker, W.pg, "warn", "검색 제외 · 준비 상태")],
         tiles: [
+          { label: "release_status", value: "ROLLBACK_PREPARING", tone: "warn" },
           { label: "제외된 프로젝트", value: "검색 0건 · 업로드 409", tone: "warn" },
           { label: "새 영상 적재 대상 조회", value: "막힘", tone: "warn" },
         ],
@@ -482,8 +495,14 @@ const scene5: SceneDef = {
         changed: [["~", "active ← PREVIOUS_STABLE 스냅샷"], ["-", "previous 비움"], ["~", "release_status: STABLE"]],
         controls: ["match"],
         focus: ["worker", "pg"],
-        entities: [...base(0), flow("restore", [wTop, [4.8, 1.6, 3.2], pTop], "res", "STABLE로 복원")],
+        frame: ["worker", "pg", "restore", "act"],
+        entities: [
+          ...base(0),
+          wire("restore", W.worker, W.pg, "res", "STABLE로 복원"),
+          tag("act", above(W.pg, 1.0), "active: 이전 스냅샷 모델", "res"),
+        ],
         tiles: [
+          { label: "release_status", value: "STABLE", tone: "res" },
           { label: "모델 미준비", value: "blocked_not_ready", tone: "warn" },
           { label: "인덱스 확인 실패", value: "blocked_index_restore", tone: "warn" },
         ],
@@ -493,29 +512,20 @@ const scene5: SceneDef = {
 };
 
 // =========================================================================== 6절 복구 재임베딩
-const Q6_AT: P3 = [-0.6, 6.0, 0];
-const S6 = {
-  sched: svc("sched", [-3.0, 3.6], "scheduler"),
-  pg: pg([-0.8, -0.6]),
-  worker: svc("worker", [2.6, 2.8], "reembedding-worker"),
-  emb: svc("emb", [5.6, -0.6], "임베딩 엔드포인트"),
-};
 const scene6: SceneDef = {
   badge: "과정",
   steps: () => {
-    const sTop = topOf(S6.sched, 0.15);
-    const pTop = topOf(S6.pg, 0.15);
-    const wTop = topOf(S6.worker, 0.15);
-    const eTop = topOf(S6.emb, 0.15);
-    const base = (filled: number): Entity[] => [S6.sched, S6.pg, S6.worker, S6.emb, pgmq("q", Q6_AT, "feedback.reembedding", filled)];
+    const base = (filled: number): Entity[] => [...world({ worker: "reembedding-worker" }), pgmq("feedback.reembedding", filled)];
     return [
       {
         title: "복구 대상",
         body: "scheduler가 틱마다 릴리스가 STABLE이고 제외된 프로젝트가 있는지 본다. 있으면 active 인덱스에 벡터가 빠진 READY 영상을 찾는다.",
         changed: [["+", "복구할 영상 목록"]],
         focus: ["sched", "pg"],
-        entities: [...base(0), flow("scan", [sTop, [-1.4, 1.4, 3.0], pTop], "req", "빠진 벡터 찾기")],
+        frame: ["sched", "pg", "scan"],
+        entities: [...base(0), wire("scan", W.sched, W.pg, "req", "빠진 벡터 찾기")],
         tiles: [
+          { label: "release_status", value: "STABLE", tone: "res" },
           { label: "틱 간격", value: "60초 (기본값)" },
           { label: "대상 (예시)", value: "영상 2개" },
         ],
@@ -525,18 +535,23 @@ const scene6: SceneDef = {
         body: "scheduler가 영상마다 재임베딩 요청을 feedback.reembedding 큐에 넣는다. 요청에는 영상 id와 active 모델·인덱스가 들어 있다.",
         changed: [["+", "REEMBEDDING_REQUEST × 2"]],
         focus: ["sched", "q"],
-        entities: [...base(2), flow("enq", [sTop, qTop(Q6_AT)], "l4", "영상마다 요청")],
-        tiles: [{ label: "메시지 내용", value: "video_id · 모델 · 인덱스" }],
+        frame: ["sched", "q", "worker", "enq"],
+        entities: [...base(2), wire("enq", W.sched, pgmq("feedback.reembedding", 2), "l4", "영상마다 요청")],
+        tiles: [
+          { label: "대상 (예시)", value: "영상 2개" },
+          { label: "메시지 내용", value: "video_id · 모델 · 인덱스" },
+        ],
       },
       {
         title: "재임베딩",
         body: "reembedding-worker가 영상의 청크를 8개씩 임베딩한다. 받은 벡터를 active 인덱스에 upsert한다.",
         changed: [["+", "active 인덱스 벡터"]],
         focus: ["worker", "emb"],
+        frame: ["worker", "emb", "pg", "emb-req", "up"],
         entities: [
           ...base(1),
-          flow("emb", [wTop, eTop], "req", "청크 8개씩"),
-          flow("up", [wTop, [1.0, 1.0, 3.0], pTop], "res", "upsert"),
+          wire("emb-req", W.worker, W.emb, "req", "청크 8개씩"),
+          wire("up", W.worker, W.pg, "res", "upsert"),
         ],
         tiles: [
           { label: "묶음 크기", value: "8 (기본값)" },
@@ -549,7 +564,8 @@ const scene6: SceneDef = {
         key: "롤백 완료와 재임베딩은 따로 돈다. 복구가 끝난 프로젝트부터 다시 검색된다.",
         changed: [["~", "프로젝트: SERVABLE"]],
         focus: ["sched", "pg"],
-        entities: [...base(0), flow("back", [sTop, [-1.4, 1.4, 3.0], pTop], "res", "SERVABLE")],
+        frame: ["sched", "pg", "back"],
+        entities: [...base(0), wire("back", W.sched, W.pg, "res", "SERVABLE")],
         tiles: [{ label: "프로젝트", value: "ROLLBACK_EXCLUDED → SERVABLE", tone: "res" }],
       },
     ];

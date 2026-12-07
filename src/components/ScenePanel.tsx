@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { sceneFor, scenesFor } from "../scenes/registry";
 import { Stage } from "../scenes/Stage";
+import { useTween } from "../scenes/tween";
 import type { Control, Params, Tone } from "../scenes/types";
 import type { Section } from "../types";
 import { badgeClass } from "./badge";
@@ -139,10 +140,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
           {step?.tiles && step.tiles.length > 0 && (
             <div className="vn-tiles">
               {step.tiles.map((t) => (
-                <div key={t.label} className={`vn-tile t-${t.tone ?? "paper"}`}>
-                  <span>{t.label}</span>
-                  <b>{t.value}</b>
-                </div>
+                <TileView key={t.label} label={t.label} value={t.value} tone={t.tone} reduced={reduced} />
               ))}
             </div>
           )}
@@ -235,6 +233,45 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep }: Pr
         </div>
       </div>
     </aside>
+  );
+}
+
+/** 앞의 숫자와 뒤의 단위로 나눈다. "1,200 ms" → [1200, " ms", 0자리]. 숫자로 시작하지 않으면 null. */
+function splitNumber(v: string): { n: number; rest: string; digits: number; comma: boolean } | null {
+  const m = v.match(/^(-?\d[\d,]*(?:\.\d+)?)(.*)$/);
+  if (!m) return null;
+  const raw = m[1];
+  const digits = raw.includes(".") ? raw.split(".")[1].length : 0;
+  return { n: parseFloat(raw.replace(/,/g, "")), rest: m[2], digits, comma: raw.includes(",") };
+}
+
+/**
+ * 결과 지표 타일. 같은 이름(label)의 타일 값이 단계 사이에서 바뀌면
+ * 숫자는 이전 값에서 새 값까지 차오르거나 줄어들고, 타일이 잠깐 강조된다.
+ */
+function TileView({ label, value, tone, reduced }: { label: string; value: string; tone?: Tone; reduced: boolean }) {
+  const num = splitNumber(value);
+  const [cur] = useTween([num ? num.n : 0], 0.35, reduced);
+  const [flash, setFlash] = useState(false);
+  const prev = useRef(value);
+  useEffect(() => {
+    if (prev.current === value) return;
+    prev.current = value;
+    if (reduced) return;
+    setFlash(true);
+    const id = setTimeout(() => setFlash(false), 1100);
+    return () => clearTimeout(id);
+  }, [value, reduced]);
+  let shown = value;
+  if (num) {
+    const fixed = cur.toFixed(num.digits);
+    shown = (num.comma ? Number(fixed).toLocaleString("en-US", { minimumFractionDigits: num.digits }) : fixed) + num.rest;
+  }
+  return (
+    <div className={`vn-tile t-${tone ?? "paper"}${flash ? " is-changed" : ""}`}>
+      <span>{label}</span>
+      <b>{shown}</b>
+    </div>
   );
 }
 

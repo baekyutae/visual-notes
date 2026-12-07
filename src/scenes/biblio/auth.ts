@@ -1,14 +1,32 @@
 // biblio/auth 장면 — 인증과 권한. 절마다 장면, 장면마다 단계.
 // tone 의미: l7 서비스 프로세스, l3 저장소, l4 큐·메시지, l2 외부 API (CONTENT_GUIDE.md 6절 biblio 열).
-import type { Entity, LessonScenes, SceneDef, Shelf, Step, Tone } from "../types";
-import { above, arc, ext, flow, host, queue, store, svc, tag, uv } from "../kit";
+// 레슨 하나 = 세계 하나. 구성요소는 WORLD에 한 번만 정의하고 모든 절·단계에 넣는다. 절마다 frame으로 확대한다.
+import type { Block, Entity, LessonScenes, SceneDef, Shelf, Step, Tone } from "../types";
+import { above, ext, host, pipe, queue, store, svc, tag, uv, wire } from "../kit";
+
+const W = {
+  browser: host("browser", uv(-11, 0), "브라우저", { labelPos: "front" }),
+  front: svc("front", uv(-5, 0), "Frontend"),
+  core: svc("core", uv(1, 0), "Core API"),
+  search: svc("search", uv(7, 0), "Search Service"),
+  meta: ext("meta", uv(-5, 7), "메타데이터 서버", { labelPos: "front" }),
+  pg: store("pg", uv(1, 7), "PostgreSQL", { labelPos: "front" }),
+  loop: svc("loop", uv(7, 7), "Feedback Loop", { labelPos: "front" }),
+  worker: svc("worker", uv(11, 7), "rollback-worker", { labelPos: "front" }),
+};
+
+/** 모든 절·단계가 공유하는 세계. core만 상태(emphasis)를 바꿀 수 있다. */
+const world = (core: Block = W.core): Entity[] => [
+  W.browser, W.front, core, W.search, W.meta, W.pg, W.loop, W.worker,
+  pipe("p-bf", W.browser, W.front),
+  pipe("p-fc", W.front, W.core),
+  pipe("p-cp", W.core, W.pg),
+  pipe("p-sp", W.search, W.pg),
+];
 
 // =========================================================================== 1절 로그인과 토큰 발급
-const browser1 = host("browser", uv(-9, 0), "브라우저", { labelPos: "front" });
-const core1 = svc("core", uv(-2, 0), "Core API");
-const pg1 = store("pg", uv(5, 0), "PostgreSQL", { labelPos: "front" });
 const jar = (jwt: boolean): Shelf =>
-  queue("jar", uv(-9.5, 7), [
+  queue("jar", uv(-11.5, 4.5), [
     { tone: jwt ? "l7" : "paper", text: jwt ? "JWT" : undefined },
     { tone: jwt ? "warn" : "paper", text: jwt ? "CSRF" : undefined },
   ], { label: "쿠키" });
@@ -21,18 +39,24 @@ const scene1: SceneDef = {
       body: "브라우저가 이메일과 비밀번호를 Core API에 보낸다. 경로는 POST /auth/login이다.",
       changed: [["+", "로그인 요청"]],
       focus: ["browser", "core"],
-      entities: [browser1, core1, pg1, jar(false), flow("login", arc(browser1, core1), "req", "email · password")],
-      tiles: [{ label: "경로", value: "POST /auth/login", tone: "req" }],
+      frame: ["browser", "core", "login", "jar"],
+      entities: [...world(), jar(false), wire("login", W.browser, W.core, "req", "email · password")],
+      tiles: [
+        { label: "경로", value: "POST /auth/login", tone: "req" },
+        { label: "쿠키", value: "0개" },
+      ],
     },
     {
       title: "argon2id",
       body: "Core API가 사용자 행을 읽고 argon2id 해시를 검증한다. 사용자가 없어도 더미 해시로 검증해 응답 시간을 맞춘다.",
       changed: [["+", "사용자 조회"], ["+", "argon2id 검증"]],
       focus: ["core", "pg"],
-      entities: [browser1, core1, pg1, jar(false), flow("lookup", arc(pg1, core1), "res", "password_hash"), tag("hash", above(core1, 0.9), "argon2id 검증", "l7")],
+      frame: ["core", "pg", "lookup", "hash"],
+      entities: [...world(), jar(false), wire("lookup", W.pg, W.core, "res", "password_hash"), tag("hash", above(W.core, 0.9), "argon2id 검증", "l7")],
       tiles: [
         { label: "해시", value: "argon2id", tone: "l7" },
         { label: "없는 사용자", value: "더미 해시로 검증" },
+        { label: "쿠키", value: "0개" },
       ],
     },
     {
@@ -40,9 +64,11 @@ const scene1: SceneDef = {
       body: "검증이 통과하면 Core API가 JWT를 만들고 쿠키 두 개를 심는다. 인증 쿠키는 HttpOnly다. CSRF 쿠키는 스크립트가 읽을 수 있다.",
       key: "JWT는 응답 본문이 아니라 HttpOnly 쿠키로 간다.",
       changed: [["+", "인증 쿠키 (JWT)"], ["+", "CSRF 쿠키"]],
-      focus: ["browser", "jar"],
-      entities: [browser1, core1, pg1, jar(true), flow("cookie", arc(core1, browser1), "res", "Set-Cookie ×2")],
+      focus: ["browser", "jar", "core"],
+      frame: ["browser", "core", "jar", "cookie"],
+      entities: [...world(), jar(true), wire("cookie", W.core, W.browser, "res", "Set-Cookie ×2")],
       tiles: [
+        { label: "쿠키", value: "2개", tone: "l7" },
         { label: "JWT claim", value: "requester_user_id · role · exp", tone: "l7" },
         { label: "만료 기본값", value: "7일", tone: "warn" },
       ],
@@ -51,8 +77,6 @@ const scene1: SceneDef = {
 };
 
 // =========================================================================== 2절 요청 인증 순서
-const browser2 = host("browser", uv(-8, 0), "브라우저", { labelPos: "front" });
-const core2 = svc("core", uv(0, 0), "Core API");
 type Mode = "bearer" | "cookie" | "csrf";
 
 const scene2: SceneDef = {
@@ -75,13 +99,13 @@ const scene2: SceneDef = {
     const bearer = m === "bearer";
     const bad = m === "csrf";
     const jarOf = (): Shelf =>
-      queue("jar", uv(-8.5, 7), [
+      queue("jar", uv(-11.5, 4.5), [
         { tone: bearer ? "paper" : "l7", text: bearer ? undefined : "JWT" },
         { tone: bearer ? "paper" : bad ? "bad" : "warn", text: bearer ? undefined : "CSRF" },
       ], { label: bearer ? "쿠키 (안 씀)" : "쿠키" });
-    const base: Entity[] = [browser2, core2, jarOf()];
     const reqLabel = bearer ? "Authorization: Bearer" : bad ? "쿠키 + 다른 X-CSRF-Token" : "쿠키 + X-CSRF-Token";
     const modeTile = { label: "요청", value: bearer ? "Bearer 헤더" : bad ? "CSRF 불일치" : "쿠키 + CSRF", tone: (bad ? "bad" : "req") as Tone };
+    const reqFlow = wire("req", W.browser, W.core, bad ? "warn" : "req", reqLabel, { lane: -1 });
     const steps: Step[] = [
       {
         title: "요청 도착",
@@ -93,8 +117,9 @@ const scene2: SceneDef = {
         changed: [["+", "POST 요청"]],
         controls: ["mode"],
         focus: ["browser", "core"],
-        entities: [...base, flow("req", arc(browser2, core2), bad ? "warn" : "req", reqLabel)],
-        tiles: [modeTile],
+        frame: ["browser", "core", "jar", "req"],
+        entities: [...world(), jarOf(), reqFlow],
+        tiles: [modeTile, { label: "거절 요청", value: "0건" }],
       },
       {
         title: "토큰 고르기",
@@ -104,7 +129,8 @@ const scene2: SceneDef = {
         changed: [["~", bearer ? "토큰 출처: Bearer 헤더" : "토큰 출처: 인증 쿠키"]],
         controls: ["mode"],
         focus: ["core"],
-        entities: [...base, tag("pick", above(core2, 0.9), bearer ? "Bearer 토큰 사용" : "쿠키의 JWT 사용", "l7")],
+        frame: ["core", "pick", "jar"],
+        entities: [...world(), jarOf(), tag("pick", above(W.core, 0.9), bearer ? "Bearer 토큰 사용" : "쿠키의 JWT 사용", "l7")],
         tiles: [modeTile, { label: "토큰 출처", value: bearer ? "Bearer 헤더" : "인증 쿠키", tone: "l7" }],
       },
       {
@@ -117,7 +143,8 @@ const scene2: SceneDef = {
         changed: [["~", bearer ? "CSRF 확인 건너뜀" : bad ? "CSRF 불일치" : "CSRF 일치"]],
         controls: ["mode"],
         focus: bearer ? ["core"] : ["core", "jar"],
-        entities: [...base, tag("csrf", above(core2, 0.9), bearer ? "CSRF 확인 안 함" : bad ? "CSRF 불일치" : "CSRF 일치", bearer ? "neutral" : bad ? "bad" : "res")],
+        frame: ["core", "csrf", "jar"],
+        entities: [...world(), jarOf(), tag("csrf", above(W.core, 0.9), bearer ? "CSRF 확인 안 함" : bad ? "CSRF 불일치" : "CSRF 일치", bearer ? "neutral" : bad ? "bad" : "res")],
         tiles: [modeTile, { label: "CSRF", value: bearer ? "건너뜀" : bad ? "불일치" : "일치", tone: bearer ? "neutral" : bad ? "bad" : "res" }],
       },
       {
@@ -129,10 +156,15 @@ const scene2: SceneDef = {
         changed: [["+", bad ? "403 거절" : "인증 통과"]],
         controls: ["mode"],
         focus: ["core", "browser"],
-        entities: [...base, bad
-          ? flow("res", arc(core2, browser2), "bad", "403", { fail: true })
-          : flow("res", arc(core2, browser2), "res", "인증 통과")],
-        tiles: [modeTile, { label: "결과", value: bad ? "403" : "통과", tone: bad ? "bad" : "res" }],
+        frame: ["browser", "core", "jar", "req", "res"],
+        entities: [...world(bad ? { ...W.core, emphasis: "alert" } : W.core), jarOf(), reqFlow, bad
+          ? wire("res", W.core, W.browser, "bad", "403", { lane: 1, fail: true })
+          : wire("res", W.core, W.browser, "res", "인증 통과", { lane: 1 })],
+        tiles: [
+          modeTile,
+          { label: "응답 상태", value: bad ? "403" : "통과", tone: bad ? "bad" : "res" },
+          { label: "거절 요청", value: bad ? "1건" : "0건", tone: bad ? "bad" : undefined },
+        ],
       },
     ];
     return steps;
@@ -140,14 +172,6 @@ const scene2: SceneDef = {
 };
 
 // =========================================================================== 3절 프록시와 서비스 간 인증
-const browser3 = host("browser", uv(-11, 0), "브라우저", { labelPos: "front" });
-const front3 = svc("front", uv(-4.5, 0), "Frontend");
-const meta3 = ext("meta", uv(-4.5, 10), "메타데이터 서버", { labelPos: "front" });
-const core3 = svc("core", uv(2, 0), "Core API");
-const loop3 = svc("loop", uv(2, 10), "Feedback Loop", { labelPos: "front" });
-const search3 = svc("search", uv(8.5, 0), "Search Service");
-const base3: Entity[] = [browser3, front3, meta3, core3, search3];
-
 const scene3: SceneDef = {
   badge: "과정",
   steps: () => [
@@ -156,16 +180,22 @@ const scene3: SceneDef = {
       body: "브라우저는 Frontend에만 요청한다. 쿠키와 X-CSRF-Token 헤더가 함께 간다.",
       changed: [["+", "브라우저 → Frontend"]],
       focus: ["browser", "front"],
-      entities: [...base3, flow("b", arc(browser3, front3), "req", "쿠키 · X-CSRF-Token")],
-      tiles: [{ label: "공개 진입점", value: "Frontend", tone: "req" }],
+      frame: ["browser", "front", "b"],
+      entities: [...world(), wire("b", W.browser, W.front, "req", "쿠키 · X-CSRF-Token")],
+      tiles: [
+        { label: "공개 진입점", value: "Frontend", tone: "req" },
+        { label: "ID 토큰", value: "없음" },
+      ],
     },
     {
       title: "ID 토큰",
       body: "Frontend가 메타데이터 서버에서 Google ID 토큰을 받는다. audience는 대상 서비스의 origin이다. 만료 60초 전까지 캐시한다.",
       changed: [["+", "Google ID 토큰"]],
       focus: ["front", "meta"],
-      entities: [...base3, flow("tok", arc(meta3, front3), "res", "ID 토큰")],
+      frame: ["front", "meta", "tok"],
+      entities: [...world(), wire("tok", W.meta, W.front, "res", "ID 토큰")],
       tiles: [
+        { label: "ID 토큰", value: "받음", tone: "l2" },
         { label: "audience", value: "대상 origin", tone: "l2" },
         { label: "캐시", value: "만료 60초 전까지" },
       ],
@@ -176,9 +206,10 @@ const scene3: SceneDef = {
       key: "플랫폼 인증은 X-Serverless-Authorization, 사용자 인증은 원래 헤더에 둔다.",
       changed: [["+", "X-Serverless-Authorization: Bearer <ID 토큰>"]],
       focus: ["front", "core"],
-      entities: [...base3, flow("p", arc(front3, core3), "req", "원본 헤더 + ID 토큰")],
+      frame: ["front", "core", "p"],
+      entities: [...world(), wire("p", W.front, W.core, "req", "원본 헤더 + ID 토큰")],
       tiles: [
-        { label: "서비스 인증", value: "새 헤더", tone: "l7" },
+        { label: "ID 토큰", value: "X-Serverless-Authorization", tone: "l7" },
         { label: "사용자 인증", value: "원래 헤더 유지", tone: "req" },
       ],
     },
@@ -187,8 +218,10 @@ const scene3: SceneDef = {
       body: "내부 재로드 경로는 /api/v1 밖에 있어 프록시가 닿지 않는다. Feedback Loop Pipeline이 ID 토큰을 Authorization 헤더에 담아 직접 부른다.",
       changed: [["+", "Feedback Loop → Search Service /internal"]],
       focus: ["loop", "search"],
-      entities: [...base3, loop3, flow("i", arc(loop3, search3, 1.0), "warn", "/internal")],
+      frame: ["loop", "search", "i"],
+      entities: [...world(), wire("i", W.loop, W.search, "warn", "/internal")],
       tiles: [
+        { label: "ID 토큰", value: "Authorization 헤더", tone: "l2" },
         { label: "사용자 인증", value: "없음 (/internal)", tone: "warn" },
         { label: "호출 제한", value: "Cloud Run invoker", tone: "l7" },
       ],
@@ -197,11 +230,8 @@ const scene3: SceneDef = {
 };
 
 // =========================================================================== 4절 소유권 검증
-const core4 = svc("core", uv(-6, 0), "Core API");
-const search4 = svc("search", uv(-6, 10), "Search Service", { labelPos: "front" });
-const pg4 = store("pg", uv(1, 5), "PostgreSQL", { labelPos: "front" });
 const sql4 = (lit: boolean): Shelf =>
-  queue("sql", uv(8, 4.5), [
+  queue("sql", uv(7, 3.8), [
     { tone: lit ? "l3" : "paper", text: "FTS" },
     { tone: lit ? "l3" : "paper", text: "ANN" },
     { tone: lit ? "l3" : "paper", text: "게이트" },
@@ -215,16 +245,18 @@ const scene4: SceneDef = {
       body: "Core API는 project.user_id를 요청자와 비교한다. 다르면 프로젝트가 없는 것처럼 404를 준다.",
       changed: [["+", "project.user_id 비교"]],
       focus: ["core", "pg"],
-      entities: [core4, search4, pg4, sql4(false), flow("pj", arc(core4, pg4), "req", "project.user_id"), tag("r404", above(core4, 0.9), "다르면 404", "bad")],
-      tiles: [{ label: "남의 프로젝트", value: "404 Not Found", tone: "bad" }],
+      frame: ["core", "pg", "pj", "r404"],
+      entities: [...world(), sql4(false), wire("pj", W.core, W.pg, "req", "project.user_id"), tag("r404", above(W.core, 0.9), "다르면 404", "bad")],
+      tiles: [{ label: "응답 상태", value: "404 Not Found", tone: "bad" }],
     },
     {
       title: "영상",
       body: "영상 하나를 다룰 때는 video.user_id를 비교한다. 다르면 403을 준다.",
       changed: [["~", "비교 대상 → video.user_id"]],
       focus: ["core", "pg"],
-      entities: [core4, search4, pg4, sql4(false), flow("vd", arc(core4, pg4), "req", "video.user_id"), tag("r403", above(core4, 0.9), "다르면 403", "bad")],
-      tiles: [{ label: "남의 영상", value: "403 Forbidden", tone: "bad" }],
+      frame: ["core", "pg", "vd", "r403"],
+      entities: [...world(), sql4(false), wire("vd", W.core, W.pg, "req", "video.user_id"), tag("r403", above(W.core, 0.9), "다르면 403", "bad")],
+      tiles: [{ label: "응답 상태", value: "403 Forbidden", tone: "bad" }],
     },
     {
       title: "검색 범위",
@@ -232,9 +264,10 @@ const scene4: SceneDef = {
       key: "Core API는 행을 읽고 비교한다. Search Service는 SQL 조건으로 거른다.",
       changed: [["+", "FTS · ANN · 게이트 SQL"]],
       focus: ["search", "sql", "pg"],
-      entities: [core4, search4, pg4, sql4(true), flow("sc", arc(search4, pg4), "req", "user_id · project_id")],
+      frame: ["search", "sql", "pg", "sc"],
+      entities: [...world(), sql4(true), wire("sc", W.search, W.pg, "req", "user_id · project_id")],
       tiles: [
-        { label: "범위 조건", value: "SQL 3곳", tone: "l3" },
+        { label: "범위 조건 SQL", value: "3곳", tone: "l3" },
         { label: "서빙 조건", value: "SERVABLE · ACTIVE · READY", tone: "l3" },
       ],
     },
@@ -242,11 +275,9 @@ const scene4: SceneDef = {
 };
 
 // =========================================================================== 5절 운영자 권한
-const admin5 = host("admin", uv(-10, 0), "운영자", { labelPos: "front" });
-const core5 = svc("core", uv(-3.5, 0), "Core API");
-const q5 = queue("rq", uv(3.5, 0.8), [{ tone: "paper" }, { tone: "paper" }, { tone: "paper" }], { label: "rollback 큐" });
-const q5on = queue("rq", uv(3.5, 0.8), [{ tone: "l4", text: "RB" }, { tone: "paper" }, { tone: "paper" }], { label: "rollback 큐" });
-const worker5 = svc("worker", uv(10, 0), "rollback-worker");
+const admin5 = host("admin", uv(-11, 7), "운영자", { labelPos: "front" });
+const rq = (on: boolean): Shelf =>
+  queue("rq", uv(4, 3.5), [{ tone: on ? "l4" : "paper", text: on ? "RB" : undefined }, { tone: "paper" }, { tone: "paper" }], { label: "rollback 큐" });
 
 const scene5: SceneDef = {
   badge: "과정",
@@ -256,10 +287,11 @@ const scene5: SceneDef = {
       body: "운영자 경로는 require_admin_user를 거친다. JWT의 role이 ADMIN이 아니면 403이다.",
       changed: [["+", "role 확인"]],
       focus: ["admin", "core"],
-      entities: [admin5, core5, q5, worker5, flow("a", arc(admin5, core5), "req", "/admin/model-release/rollback"), tag("role", above(core5, 0.9), "role = ADMIN?", "warn")],
+      frame: ["admin", "core", "a", "role"],
+      entities: [...world(), admin5, rq(false), wire("a", admin5, W.core, "req", "/admin/model-release/rollback"), tag("role", above(W.core, 0.9), "role = ADMIN?", "warn")],
       tiles: [
         { label: "role", value: "USER · ADMIN", tone: "l7" },
-        { label: "ADMIN 아님", value: "403", tone: "bad" },
+        { label: "응답 상태", value: "403 (ADMIN 아님)", tone: "bad" },
       ],
     },
     {
@@ -267,10 +299,11 @@ const scene5: SceneDef = {
       body: "Core API는 릴리스가 STABLE인지와 이전 정상 스냅샷이 있는지 확인한다. 그 뒤 ROLLBACK_REQUEST를 feedback.rollback.high 큐에 넣고 202로 응답한다.",
       changed: [["+", "ROLLBACK_REQUEST"]],
       focus: ["core", "rq"],
-      entities: [admin5, core5, q5on, worker5, flow("pub", arc(core5, q5on, 0.6), "l4", "ROLLBACK_REQUEST"), tag("acc", above(core5, 0.9), "202", "res")],
+      frame: ["core", "rq", "pub", "acc"],
+      entities: [...world(), admin5, rq(true), wire("pub", W.core, rq(true), "l4", "ROLLBACK_REQUEST"), tag("acc", above(W.core, 0.9), "202", "res")],
       tiles: [
         { label: "전제", value: "STABLE + 이전 스냅샷", tone: "l3" },
-        { label: "응답", value: "202 Accepted", tone: "res" },
+        { label: "응답 상태", value: "202 Accepted", tone: "res" },
       ],
     },
     {
@@ -279,8 +312,9 @@ const scene5: SceneDef = {
       key: "운영자 기능은 role = ADMIN일 때만 열린다. 실제로 동작하는 운영 경로는 롤백 하나다.",
       changed: [["+", "retrigger → 501"]],
       focus: ["admin", "core"],
-      entities: [admin5, core5, q5, worker5, flow("rt", arc(admin5, core5), "bad", "retrigger → 501", { fail: true })],
-      tiles: [{ label: "retrigger", value: "501 Not Implemented", tone: "bad" }],
+      frame: ["admin", "core", "rt"],
+      entities: [...world(), admin5, rq(false), wire("rt", admin5, W.core, "bad", "retrigger → 501", { fail: true })],
+      tiles: [{ label: "응답 상태", value: "501 Not Implemented", tone: "bad" }],
     },
   ],
 };
