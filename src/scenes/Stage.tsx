@@ -79,19 +79,30 @@ const TOP_BAND_PX = 42;
 const MAX_BAND = 0.35;
 /** 위쪽 띠 아래로 두는 여유(px) */
 const TOP_BAND_GAP = 6;
+/** 내용 둘레에 두는 숨 쉴 여백 배율(1 = 꽉 참). 레퍼런스처럼 내용이 화면의 약 60%만 차지하게 한다. */
+const MARGIN = 1.22;
+/** 카메라 최소 폭(월드 단위). 요소가 적은 단계에서 블록이 지나치게 커지지 않게 막는다. */
+const MIN_W = 560;
 
 /**
  * 카메라 틀을 정한다.
- * - 무대 비율에 맞춰 넓혀서 단계가 바뀌어도 확대·축소만 일어나게 한다.
+ * - 무대 비율에 맞춰 넓히고 둘레에 여백(MARGIN)을 둔다. 단계가 바뀌어도 확대·축소만 일어난다.
  * - 위쪽 topPx만큼은 화면 px 기준으로 비워 둔다(축소 배율과 무관하게 타일·버튼을 피한다).
+ * - 최소 폭(MIN_W)으로 최대 확대를 막는다.
  * - 직전 틀 안에 내용이 들어가고 너무 작아지지 않았으면 직전 틀을 그대로 쓴다.
  */
 function frameCamera(content: Box, stage: { w: number; h: number }, topPx: number, prev: Box | null): Box {
   const aspect = stage.w / stage.h;
   const band = Math.min(topPx / stage.h, MAX_BAND); // 무대 높이 중 비워 둘 비율
   const [x, y, w, h] = content;
-  const H = Math.max(h / (1 - band), w / aspect);
-  const W = H * aspect;
+  const mw = w * MARGIN;
+  const mh = h * MARGIN;
+  let H = Math.max(mh / (1 - band), mw / aspect);
+  let W = H * aspect;
+  if (W < MIN_W) {
+    W = MIN_W;
+    H = W / aspect;
+  }
   const reserve = H * band;
   const top = y - reserve - (H - reserve - h) / 2;
   const want: Box = [x + w / 2 - W / 2, top, W, H].map((n) => Math.round(n * 10) / 10) as Box;
@@ -182,14 +193,20 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
   const shownLabels = useMemo(() => {
     const scale = stage.h / cam[3];
     const [cx, cy, cw, ch] = cam;
-    return labels.filter(
-      (l) =>
+    return labels.filter((l) => {
+      // 흐려진 블록·선반(초점 밖)의 이름표는 숨겨 한 화면에 읽을 이름표 수를 줄인다. 흐름·태그 이름표는 남긴다.
+      if (focus && (l.kind === "node" || l.kind === "shelf")) {
+        const owner = l.ownerId ?? l.key.slice(l.key.indexOf(":") + 1);
+        if (!focus.has(owner)) return false;
+      }
+      return (
         (l.y - l.h / 2 - cy) * scale >= Math.min(topPx, stage.h * MAX_BAND) - 2 &&
         l.y + l.h / 2 <= cy + ch + 1 &&
         l.x - l.w / 2 >= cx - 1 &&
-        l.x + l.w / 2 <= cx + cw + 1,
-    );
-  }, [labels, cam, stage.h, topPx]);
+        l.x + l.w / 2 <= cx + cw + 1
+      );
+    });
+  }, [labels, cam, stage.h, topPx, focus]);
   const camMoved = !!prev.current.cam && !sameBox(prev.current.cam, cam);
   const timing = useMemo(
     () => planTiming(sorted, prev.current.keys, camMoved, reduced),
@@ -247,7 +264,7 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
               key={key}
               className={`${dim ? "is-dim" : ""} ${hot ? "is-hot" : ""}`}
               initial={{ opacity: 0, x, y: e.kind === "link" ? 0 : y - 16 }}
-              animate={{ opacity: dim ? 0.36 : 1, x, y }}
+              animate={{ opacity: dim ? 0.24 : 1, x, y }}
               exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.2 } }}
               transition={tr}
             >

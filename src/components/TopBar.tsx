@@ -4,10 +4,25 @@ import type { findLesson } from "../content";
 
 type Found = ReturnType<typeof findLesson>;
 
-export function TopBar({ onSearch, onMenu, found }: { onSearch: () => void; onMenu: () => void; found: Found }) {
+export function TopBar({
+  onSearch,
+  onMenu,
+  navCollapsed,
+  found,
+}: {
+  onSearch: () => void;
+  onMenu: () => void;
+  navCollapsed: boolean;
+  found: Found;
+}) {
   return (
     <header className="vn-top">
-      <button className="vn-icon-btn vn-menu-btn" onClick={onMenu} aria-label="목차 열기">
+      <button
+        className="vn-icon-btn vn-menu-btn"
+        onClick={onMenu}
+        aria-label={navCollapsed ? "목차 펼치기" : "목차 접기·열기"}
+        title="목차 접기·펼치기"
+      >
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       </button>
       <a className="vn-brand" href="#/">

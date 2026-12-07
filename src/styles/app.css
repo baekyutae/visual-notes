@@ -48,7 +48,7 @@ code { font-family: var(--font-mono); font-size: .88em; }
 .vn-icon-btn:hover:not(:disabled) { background: var(--paper-2); }
 .vn-icon-btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow-ink); }
 .vn-icon-btn:disabled { opacity: .35; cursor: default; }
-.vn-menu-btn { display: none; }
+.vn-menu-btn { display: inline-grid; }
 .vn-btn {
   font-size: .82rem; padding: .35rem .8rem; border-radius: 8px; cursor: pointer;
   border: 1.5px solid var(--outline); background: var(--surface); box-shadow: 2px 2px 0 var(--shadow-ink);
@@ -57,6 +57,9 @@ code { font-family: var(--font-mono); font-size: .88em; }
 
 /* ---------- 본체 ---------- */
 .vn-body { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: calc(100vh - 56px); }
+/* 넓은 화면에서 목차를 접으면 그 폭을 본문·장면에 준다(좁은 화면의 서랍 규칙이 아래에서 덮어쓴다). */
+.vn-body.nav-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+.vn-body.nav-collapsed > .vn-side { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
 .vn-main { min-width: 0; }
 
 /* ---------- 왼쪽 목차 ---------- */
@@ -217,7 +220,8 @@ body.vn-resizing { cursor: col-resize; user-select: none; }
 /* ---------- 반응형 ---------- */
 /* 레슨 화면은 1500px 아래에서 목차를 서랍으로 접어 장면 열을 넓힌다. 처음 화면은 1240px 아래에서 접는다. */
 @media (max-width: 1500px) {
-  .route-lesson .vn-body { grid-template-columns: minmax(0, 1fr); }
+  .route-lesson .vn-body, .route-lesson .vn-body.nav-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .route-lesson .vn-body.nav-collapsed > .vn-side { visibility: visible; padding: 1.1rem .9rem 2rem 1rem; border-right: 1.5px solid var(--outline); overflow-y: auto; }
   .route-lesson .vn-menu-btn { display: inline-grid; }
   .route-lesson .vn-side {
     position: fixed; top: 56px; left: 0; bottom: 0; z-index: 40; width: min(300px, 86vw); height: auto;
@@ -228,7 +232,8 @@ body.vn-resizing { cursor: col-resize; user-select: none; }
   .route-lesson .vn-scrim.show { opacity: 1; pointer-events: auto; }
 }
 @media (max-width: 1240px) {
-  .vn-body { grid-template-columns: minmax(0, 1fr); }
+  .vn-body, .vn-body.nav-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .vn-body.nav-collapsed > .vn-side { visibility: visible; padding: 1.1rem .9rem 2rem 1rem; border-right: 1.5px solid var(--outline); overflow-y: auto; }
   .vn-menu-btn { display: inline-grid; }
   .vn-side {
     position: fixed; top: 56px; left: 0; bottom: 0; z-index: 40; width: min(300px, 86vw); height: auto;
