@@ -1,12 +1,141 @@
-import { AnimatePresence, motion } from "motion/react";
-import { forwardRef, useId, useMemo } from "react";
+import { AnimatePresence, animate, motion } from "motion/react";
+import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Block, Entity, Flow, Link, P3, Plate, Shelf, Step, Tone } from "./types";
 import { CX, CY, depth, fitView, p3, pathD, poly, proj, roundedPolyPath, samplePath, textWidth, trimPathEnd } from "./iso";
 
-const spring = { type: "spring", stiffness: 150, damping: 24, mass: 0.9 } as const;
-const TONES: Tone[] = ["l2", "l3", "l4", "l7", "req", "res", "bad", "warn", "neutral", "paper"];
+const EASE = [0.4, 0, 0.2, 1] as const;
+const EASE_DROP = [0.3, 1.35, 0.6, 1] as const;
 
 type Props = { step: Step; reduced: boolean };
+type Box = [number, number, number, number];
+
+/**
+ * 단계 전환 연출 시각(초). 한 번의 전환을 네 박자로 나눈다.
+ *   1. exit  : 이번 단계에 없는 요소가 먼저 사라진다.
+ *   2. move  : 카메라와 남은 요소가 함께 새 자리로 간다.
+ *   3. enter : 새 블록·선반이 뒤에서 앞으로 하나씩 내려앉는다.
+ *   4. flow  : 새 선이 출발점부터 그려지고, 다 그려진 뒤 패킷이 출발한다.
+ */
+type Timing = {
+  move: number;
+  moveDur: number;
+  enter: number;
+  flow: number;
+  /** 이미 있던 흐름의 패킷이 다시 출발하는 시각 */
+  persist: number;
+  delayOf: Map<string, number>;
+  isNew: (key: string) => boolean;
+};
+
+const STAGGER = 0.07;
+const DRAW = 0.45;
+
+function entityKey(e: Entity) {
+  return `${e.kind}:${e.id}`;
+}
+
+function planTiming(sorted: Entity[], prevKeys: Set<string>, camMoved: boolean, reduced: boolean): Timing {
+  const keys = new Set(sorted.map(entityKey));
+  const first = prevKeys.size === 0;
+  const isNew = (k: string) => !first && !prevKeys.has(k);
+  const delayOf = new Map<string, number>();
+  if (reduced || first) return { move: 0, moveDur: reduced ? 0 : 0.6, enter: 0, flow: 0, persist: 0, delayOf, isNew };
+
+  const hasExit = [...prevKeys].some((k) => !keys.has(k));
+  const move = hasExit ? 0.14 : 0;
+  const moveDur = 0.6;
+  const enter = camMoved ? move + 0.42 : hasExit ? 0.24 : 0.04;
+
+  // 바닥 판 → 블록·선반(뒤에서 앞으로) 순서로 한 박자씩 늦춘다. 8개 이후는 같은 시각.
+  const order = sorted.filter((e) => e.kind !== "flow" && e.kind !== "tag" && e.kind !== "link" && isNew(entityKey(e)));
+  order.forEach((e, i) => delayOf.set(entityKey(e), enter + Math.min(i, 8) * STAGGER));
+  const enterEnd = order.length ? enter + Math.min(order.length - 1, 8) * STAGGER + 0.3 : enter;
+  for (const e of sorted) {
+    if (e.kind === "link" && isNew(entityKey(e))) delayOf.set(entityKey(e), enterEnd);
+  }
+  const flow = enterEnd;
+  for (const e of sorted) {
+    if (e.kind === "flow" && isNew(entityKey(e))) delayOf.set(entityKey(e), flow);
+  }
+  return { move, moveDur, enter, flow, persist: camMoved ? move + 0.3 : 0, delayOf, isNew };
+}
+
+/** 새로 생긴 이름표는 주인 요소가 나타난 직후에 뜬다. */
+function labelDelay(l: { key: string }, t: Timing): number {
+  const [kind, ...rest] = l.key.split(":");
+  const id = rest.join(":");
+  const owner = { b: "block", s: "shelf", p: "plate", l: "link", f: "flow" }[kind];
+  const d = owner ? t.delayOf.get(`${owner}:${id}`) : undefined;
+  if (d !== undefined) return d + (owner === "flow" || owner === "link" ? DRAW * 0.6 : 0.15);
+  return t.enter + 0.1;
+}
+
+/** 무대 위쪽에 겹쳐 뜨는 타일·도구 버튼의 높이(화면 px). 장면 내용은 이 띠 아래에 둔다. */
+const TOP_BAND_PX = 42;
+
+/**
+ * 카메라 틀을 정한다.
+ * - 무대 비율에 맞춰 넓혀서 단계가 바뀌어도 확대·축소만 일어나게 한다.
+ * - 위쪽 TOP_BAND_PX만큼은 화면 px 기준으로 비워 둔다(축소 배율과 무관하게 버튼을 피한다).
+ * - 직전 틀 안에 내용이 들어가고 너무 작아지지 않았으면 직전 틀을 그대로 쓴다.
+ */
+function frameCamera(content: Box, stage: { w: number; h: number }, prev: Box | null): Box {
+  const aspect = stage.w / stage.h;
+  const band = Math.min(TOP_BAND_PX / stage.h, 0.3); // 무대 높이 중 비워 둘 비율
+  const [x, y, w, h] = content;
+  const H = Math.max(h / (1 - band), w / aspect);
+  const W = H * aspect;
+  const reserve = H * band;
+  const top = y - reserve - (H - reserve - h) / 2;
+  const want: Box = [x + w / 2 - W / 2, top, W, H].map((n) => Math.round(n * 10) / 10) as Box;
+  if (!prev) return want;
+  const [px, py, pw, ph] = prev;
+  if (Math.abs(pw / ph - aspect) > 0.01) return want;
+  // content에는 이름표 둘레 여백 16px이 들어 있어 8px까지 넘쳐도 잘리지 않는다.
+  const slack = 8;
+  const [qx, qy, qw, qh] = content;
+  const fits =
+    qx >= px - slack && qy >= py + ph * band - slack && qx + qw <= px + pw + slack && qy + qh <= py + ph + slack;
+  const tooLoose = want[2] < pw * 0.8;
+  return fits && !tooLoose ? prev : want;
+}
+
+function sameBox(a: Box | null, b: Box) {
+  return !!a && a.every((n, i) => Math.abs(n - b[i]) < 0.5);
+}
+
+/**
+ * 숫자 배열을 목표값까지 부드럽게 옮긴다(크기·게이지 보간용).
+ * 같은 id의 블록이 단계 사이에서 커지거나 게이지가 오를 때 끊기지 않게 한다.
+ */
+function useTween(target: number[], delay: number, reduced: boolean): number[] {
+  const [cur, setCur] = useState(target);
+  const curRef = useRef(target);
+  const sig = target.join(",");
+  useEffect(() => {
+    const from = curRef.current;
+    const to = target;
+    if (reduced || from.length !== to.length || from.every((v, i) => v === to[i])) {
+      curRef.current = to;
+      setCur(to);
+      return;
+    }
+    const ctl = animate(0, 1, {
+      duration: 0.65,
+      delay,
+      ease: EASE,
+      onUpdate: (k) => {
+        const v = from.map((f, i) => f + (to[i] - f) * k);
+        curRef.current = v;
+        setCur(v);
+      },
+    });
+    return () => ctl.stop();
+    // 목표값(sig)이 바뀔 때만 다시 시작한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig, reduced]);
+  return cur;
+}
 
 /**
  * 장면 한 단계를 그린다.
@@ -19,42 +148,93 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
   const sorted = useMemo(() => [...step.entities].sort((a, b) => depth(a) - depth(b)), [step.entities]);
   const obstacles = useMemo(() => collectObstacles(step.entities), [step.entities]);
   const labels = useMemo(() => placeLabels(collectLabels(step.entities), obstacles), [step.entities, obstacles]);
-  const hasTiles = Boolean(step.tiles && step.tiles.length > 0);
-  const view = useMemo(() => withLabels(fitView(step.entities), labels, hasTiles), [step.entities, labels, hasTiles]);
-  const t = reduced ? { duration: 0 } : spring;
+  const content = useMemo(() => withLabels(fitView(step.entities), labels), [step.entities, labels]);
+
+  // 무대 크기를 재서 카메라 틀을 그 비율로 맞춘다.
+  const [stage, setStage] = useState({ w: 690, h: 460 });
+  const roRef = useRef<ResizeObserver | null>(null);
+  const setSvg = useCallback(
+    (el: SVGSVGElement | null) => {
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+      roRef.current?.disconnect();
+      if (!el) return;
+      const measure = () => {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          const w = Math.round(r.width);
+          const h = Math.round(r.height);
+          setStage((s) => (s.w === w && s.h === h ? s : { w, h }));
+        }
+      };
+      measure();
+      roRef.current = new ResizeObserver(measure);
+      roRef.current.observe(el);
+    },
+    [ref],
+  );
+
+  // 직전 단계의 요소 목록과 카메라 틀. 렌더 중에는 읽기만 하고 커밋 뒤에 갱신한다.
+  const prev = useRef<{ keys: Set<string>; cam: Box | null; stage: { w: number; h: number } | null }>({ keys: new Set(), cam: null, stage: null });
+  const cam = useMemo(() => frameCamera(content, stage, prev.current.cam), [content, stage]);
+  const camMoved = !!prev.current.cam && !sameBox(prev.current.cam, cam);
+  const timing = useMemo(
+    () => planTiming(sorted, prev.current.keys, camMoved, reduced),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sorted, reduced],
+  );
+  useEffect(() => {
+    prev.current = { keys: new Set(sorted.map(entityKey)), cam, stage };
+  }, [sorted, cam, stage]);
+
+  const moveT = { duration: reduced ? 0 : timing.moveDur, delay: timing.move, ease: EASE };
+  // 무대 크기가 바뀐 경우(첫 측정·창 크기 조절·전체 화면)에는 카메라를 즉시 맞춘다.
+  const resized = !prev.current.stage || prev.current.stage.w !== stage.w || prev.current.stage.h !== stage.h;
+  const camT = resized ? { duration: 0 } : moveT;
 
   return (
     <motion.svg
-      ref={ref}
+      ref={setSvg}
       className="vn-stage-svg"
       role="img"
       aria-label={`${step.title}. ${step.body}`}
       initial={false}
-      animate={{ viewBox: view.join(" ") }}
-      transition={reduced ? { duration: 0 } : { duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
+      animate={{ viewBox: cam.join(" ") }}
+      transition={camT}
       preserveAspectRatio="xMidYMid meet"
     >
-      <StageDefs uid={uid} view={view} />
+      <StageDefs uid={uid} view={cam} />
       <Grid uid={uid} />
       <AnimatePresence initial={false}>
         {sorted.map((e) => {
           const dim = !!focus && !focus.has(e.id) && e.kind !== "flow" && e.kind !== "tag";
           const hot = !!focus && focus.has(e.id);
-          if (e.kind === "flow") return <FlowView key={`flow:${e.id}`} f={e} uid={uid} reduced={reduced} />;
+          const key = entityKey(e);
+          const fresh = timing.isNew(key);
+          const delay = timing.delayOf.get(key) ?? timing.move;
+          if (e.kind === "flow") {
+            const start = reduced ? 0 : fresh ? delay + DRAW : timing.persist;
+            return <FlowView key={key} f={e} reduced={reduced} drawDelay={fresh ? delay : null} start={start} />;
+          }
           if (e.kind === "tag") return null;
           const [x, y] = e.kind === "link" ? [0, 0] : proj(e.at);
+          const tr = reduced
+            ? { duration: 0 }
+            : fresh
+              ? { opacity: { delay, duration: 0.25 }, x: { duration: 0 }, y: { delay, duration: 0.45, ease: EASE_DROP } }
+              : { opacity: { delay: timing.move, duration: 0.3 }, x: moveT, y: moveT };
           return (
             <motion.g
-              key={`${e.kind}:${e.id}`}
+              key={key}
               className={`${dim ? "is-dim" : ""} ${hot ? "is-hot" : ""}`}
-              initial={{ opacity: 0, x, y: y - 10 }}
+              initial={{ opacity: 0, x, y: e.kind === "link" ? 0 : y - 16 }}
               animate={{ opacity: dim ? 0.36 : 1, x, y }}
               exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.2 } }}
-              transition={t}
+              transition={tr}
             >
-              {e.kind === "block" && <BlockView b={e} uid={uid} />}
+              {e.kind === "block" && <BlockView b={e} uid={uid} delay={timing.move} reduced={reduced} />}
               {e.kind === "shelf" && <ShelfView s={e} uid={uid} />}
-              {e.kind === "link" && <LinkView l={e} />}
+              {e.kind === "link" && <LinkView l={e} drawDelay={fresh && !reduced ? delay : null} moveT={moveT} />}
               {e.kind === "plate" && <PlateView p={e} />}
             </motion.g>
           );
@@ -68,7 +248,11 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
               initial={{ opacity: 0, x: l.x, y: l.y }}
               animate={{ opacity: 1, x: l.x, y: l.y }}
               exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.15 } }}
-              transition={t}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : { opacity: { delay: labelDelay(l, timing), duration: 0.25 }, x: moveT, y: moveT }
+              }
             >
               {l.leader && (
                 <>
@@ -126,21 +310,6 @@ function StageDefs({ uid, view }: { uid: string; view: [number, number, number, 
         <stop offset="100%" stopColor="#000000" stopOpacity="0.22" />
       </linearGradient>
 
-      {/* 톤별 패킷 방향 화살표 마커 */}
-      {TONES.map((tone) => (
-        <marker
-          key={tone}
-          id={`${uid}-arr-${tone}`}
-          viewBox="0 0 10 10"
-          refX="7.5"
-          refY="5"
-          markerWidth="6.5"
-          markerHeight="6.5"
-          orient="auto-start-reverse"
-        >
-          <path d="M1,1.5 L8.5,5 L1,8.5 L2.8,5 Z" className={`vn-arr t-${tone}`} />
-        </marker>
-      ))}
     </defs>
   );
 }
@@ -374,11 +543,10 @@ function placeLabels(labels: Label[], obstacles: Obstacle[]): Label[] {
   return placed;
 }
 
-/** 도형만으로 구한 viewBox를 이름표와 상단 타일 여백까지 들어가게 넓힌다. */
+/** 도형만으로 구한 viewBox를 이름표까지 들어가게 넓힌다. 상단 타일·도구 여백은 frameCamera가 둔다. */
 function withLabels(
   [x, y, w, h]: [number, number, number, number],
   labels: Label[],
-  hasTiles: boolean,
 ): [number, number, number, number] {
   let x0 = x, y0 = y, x1 = x + w, y1 = y + h;
   const pad = 16;
@@ -388,7 +556,6 @@ function withLabels(
     y0 = Math.min(y0, l.y - l.h / 2 - pad);
     y1 = Math.max(y1, l.y + l.h / 2 + pad);
   }
-  if (hasTiles) y0 -= 34;
   return [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)];
 }
 
@@ -419,9 +586,19 @@ function Pill({ text, sub, tone, kind, w, h }: { text: string; sub?: string; ton
 
 // ---------------------------------------------------------------- 블록 (둥근 프리즘 & 원통)
 
-function BlockView({ b, uid }: { b: Block; uid: string }) {
-  if (b.shape === "cylinder" || b.icon === "db") return <CylinderView b={b} uid={uid} />;
-  const [w, d, h] = b.size ?? [1.4, 1.4, 1];
+type BlockProps = { b: Block; uid: string; delay: number; reduced: boolean };
+type ShapeProps = BlockProps & { size: number[] };
+
+/** 크기 보간은 여기서 한다. 같은 id가 프리즘↔원통으로 바뀌어도 크기가 끊기지 않게. */
+function BlockView(props: BlockProps) {
+  const { b, delay, reduced } = props;
+  const cyl = b.shape === "cylinder" || b.icon === "db";
+  const size = useTween(b.size ?? (cyl ? [1.7, 1.7, 1.8] : [1.4, 1.4, 1]), delay, reduced);
+  return cyl ? <CylinderView {...props} size={size} /> : <PrismView {...props} size={size} />;
+}
+
+function PrismView({ b, uid, delay, reduced, size }: ShapeProps) {
+  const [w, d, h] = size;
   const T0 = proj([0, 0, h]);
   const T1 = proj([w, 0, h]);
   const T2 = proj([w, d, h]);
@@ -472,13 +649,24 @@ function BlockView({ b, uid }: { b: Block; uid: string }) {
       <path className="outline" d={outline} />
       <Icon kind={b.icon} w={w} d={d} h={h} />
       {b.emphasis === "alert" && <path className="alert-ring" d={topD} />}
-      {b.meter && <BlockMeter meter={b.meter} w={w} d={d} h={h} />}
+      {b.emphasis === "down" && <DownMark w={w} d={d} h={h} />}
+      {b.meter && <BlockMeter meter={b.meter} w={w} d={d} h={h} delay={delay} reduced={reduced} />}
     </g>
   );
 }
 
-function CylinderView({ b, uid }: { b: Block; uid: string }) {
-  const [w, d, h] = b.size ?? [1.7, 1.7, 1.8];
+/** 멈춘 장비: 윗면 가운데 X */
+function DownMark({ w, d, h }: { w: number; d: number; h: number }) {
+  const [x, y] = proj([w / 2, d / 2, h]);
+  return (
+    <g className="down-mark" transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`}>
+      <path d="M-7,-4.5 L7,4.5 M7,-4.5 L-7,4.5" />
+    </g>
+  );
+}
+
+function CylinderView({ b, uid, delay, reduced, size }: ShapeProps) {
+  const [w, d, h] = size;
   const [tx, ty] = proj([w / 2, d / 2, h]);
   const [bx, by] = proj([w / 2, d / 2, 0]);
   const rx = ((w + d) / 2) * CX * 0.48;
@@ -509,16 +697,33 @@ function CylinderView({ b, uid }: { b: Block; uid: string }) {
       <ellipse className="crease-top" cx={tx} cy={ty} rx={rx} ry={ry} />
       <path className="outline" d={bodyD} />
       {b.emphasis === "alert" && <ellipse className="alert-ring" cx={tx} cy={ty} rx={rx + 3} ry={ry + 2} />}
-      {b.meter && <BlockMeter meter={b.meter} w={w} d={d} h={h} />}
+      {b.emphasis === "down" && <DownMark w={w} d={d} h={h} />}
+      {b.meter && <BlockMeter meter={b.meter} w={w} d={d} h={h} delay={delay} reduced={reduced} />}
     </g>
   );
 }
 
-function BlockMeter({ meter, w, d, h }: { meter: NonNullable<Block["meter"]>; w: number; d: number; h: number }) {
+function BlockMeter({
+  meter,
+  w,
+  d,
+  h,
+  delay,
+  reduced,
+}: {
+  meter: NonNullable<Block["meter"]>;
+  w: number;
+  d: number;
+  h: number;
+  delay: number;
+  reduced: boolean;
+}) {
   const [cx] = proj([w / 2, d / 2, h]);
   const [, topY] = proj([0, 0, h]);
   const max = meter.max ?? 100;
-  const pct = Math.max(0, Math.min(1, meter.value / Math.max(max, 1)));
+  // 게이지 값은 숫자로 차오르거나 줄어든다.
+  const [value] = useTween([meter.value], delay, reduced);
+  const pct = Math.max(0, Math.min(1, value / Math.max(max, 1)));
   const mw = 92;
   const mh = 20;
   const barW = 40;
@@ -717,46 +922,74 @@ function PlateView({ p }: { p: Plate }) {
 
 // ---------------------------------------------------------------- 선
 
-function LinkView({ l }: { l: Link }) {
+type MoveT = { duration: number; delay: number; ease: typeof EASE };
+
+/** 연결선. 새로 생기면 출발점부터 그려지고, 이미 있던 선은 끝점이 카메라와 함께 옮겨 간다. */
+function LinkView({ l, drawDelay, moveT }: { l: Link; drawDelay: number | null; moveT: MoveT }) {
   const d = pathD([l.from, l.to]);
   const style = l.style ?? "cable";
+  // 점선 스타일은 stroke-dasharray를 CSS가 쓰므로 그리기 연출을 하지 않는다.
+  const draw = drawDelay !== null && style === "cable";
   return (
     <g className={`vn-link s-${style} t-${l.tone ?? "neutral"}`}>
-      {style === "virtual" && <path d={d} className="glow" />}
-      <path d={d} className="line" />
+      {style === "virtual" && <motion.path initial={false} animate={{ d }} transition={moveT} className="glow" />}
+      {/* 그리기 연출은 pathLength·dasharray를 남기므로, 스타일이 바뀌면 key로 새로 만들어 CSS 점선이 다시 먹게 한다. */}
+      <motion.path
+        key={style}
+        className="line"
+        initial={draw ? { d, pathLength: 0 } : false}
+        animate={draw ? { d, pathLength: 1 } : { d }}
+        transition={draw ? { pathLength: { delay: drawDelay, duration: DRAW, ease: EASE }, d: moveT } : { d: moveT }}
+      />
     </g>
   );
 }
 
-// ---------------------------------------------------------------- 패킷 (화살표 + 도착 펄스 + 84% 실패 X)
+// ---------------------------------------------------------------- 패킷 (선 그리기 → 화살촉 → 패킷 출발 + 도착 펄스 + 84% 실패 X)
 
-function FlowView({ f, uid, reduced }: { f: Flow; uid: string; reduced: boolean }) {
+type FlowProps = { f: Flow; reduced: boolean; drawDelay: number | null; start: number };
+
+function FlowView({ f, reduced, drawDelay, start }: FlowProps) {
   const dur = f.dur ?? 1.8;
   const cycle = +(dur * 1.35).toFixed(2);
   const fullD = trimPathEnd(f.path, 4, f.fail ? 0 : 10);
   const failPt = f.fail ? samplePath(f.path, 0.84) : null;
   const endPt = samplePath(f.path, 1);
+  // 화살촉은 잘린 경로 끝(목적지 10px 앞)에 진행 방향으로 놓는다.
+  const rad = (endPt.angle * Math.PI) / 180;
+  const tip = { x: endPt.x - Math.cos(rad) * 10, y: endPt.y - Math.sin(rad) * 10 };
   // 실패 흐름은 84% 지점에서 멈추고 그 자리에 X를 표시해 목적지 블록·슬롯을 가리지 않는다.
   const keyPoints = f.fail ? "0;0.84;0.84" : "0;1;1";
+  const draw = drawDelay !== null && !f.fail;
+  const lineIn = draw ? { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { delay: drawDelay, duration: DRAW, ease: EASE } } : {};
+  const begin = `${start.toFixed(2)}s`;
 
   return (
     <motion.g
       className={`vn-flow t-${f.tone}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
+      exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.2 } }}
+      transition={{ duration: reduced ? 0 : 0.2, delay: drawDelay ?? 0 }}
     >
-      <path d={fullD} className="trail" />
-      <path
-        d={fullD}
-        className={`trail-line ${f.fail ? "is-fail" : ""}`}
-        markerEnd={f.fail ? undefined : `url(#${uid}-arr-${f.tone})`}
-      />
+      <motion.path key={`t${f.fail ? 1 : 0}`} d={fullD} className="trail" {...lineIn} />
+      {/* fail로 바뀌면 key로 새로 만들어 그리기 연출이 남긴 pathLength가 점선을 덮지 않게 한다. */}
+      <motion.path key={`l${f.fail ? 1 : 0}`} d={fullD} className={`trail-line ${f.fail ? "is-fail" : ""}`} {...lineIn} />
+      {!f.fail && (
+        <motion.g
+          initial={draw ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
+          transition={{ delay: draw ? drawDelay + DRAW * 0.85 : 0, duration: 0.15 }}
+        >
+          <g transform={`translate(${tip.x.toFixed(1)},${tip.y.toFixed(1)}) rotate(${endPt.angle.toFixed(1)}) scale(1.5)`}>
+            <path d="M-6.5,-3.5 L1,0 L-6.5,3.5 L-4.7,0 Z" className={`vn-arr t-${f.tone}`} />
+          </g>
+        </motion.g>
+      )}
       {!f.fail && !reduced && (
-        <circle cx={endPt.x} cy={endPt.y} r={5} className="arrival-ring">
-          <animate attributeName="r" values="5;5;15;16" keyTimes="0;0.72;0.96;1" dur={`${cycle}s`} repeatCount="indefinite" />
-          <animate attributeName="opacity" values="0;0;0.75;0" keyTimes="0;0.72;0.84;1" dur={`${cycle}s`} repeatCount="indefinite" />
+        <circle cx={endPt.x} cy={endPt.y} r={5} className="arrival-ring" opacity={0}>
+          <animate attributeName="r" values="5;5;15;16" keyTimes="0;0.72;0.96;1" dur={`${cycle}s`} begin={begin} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0;0.75;0" keyTimes="0;0.72;0.84;1" dur={`${cycle}s`} begin={begin} repeatCount="indefinite" />
         </circle>
       )}
       {f.fail && failPt && (
@@ -765,8 +998,9 @@ function FlowView({ f, uid, reduced }: { f: Flow; uid: string; reduced: boolean 
           <path d="M-4,-4 L4,4 M4,-4 L-4,4" />
         </g>
       )}
-      <g>
-        <animateMotion path={fullD} dur={`${cycle}s`} repeatCount="indefinite" keyPoints={keyPoints} keyTimes="0;0.74;1" calcMode="linear" />
+      <g opacity={start > 0 ? 0 : 1}>
+        {start > 0 && <set attributeName="opacity" to="1" begin={begin} />}
+        <animateMotion path={fullD} dur={`${cycle}s`} begin={begin} repeatCount="indefinite" keyPoints={keyPoints} keyTimes="0;0.74;1" calcMode="linear" />
         <circle r={9.5} className="pkt-halo" />
         <circle r={5.8} className="pkt" />
       </g>

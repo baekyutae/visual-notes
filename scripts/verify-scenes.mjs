@@ -151,11 +151,17 @@ try {
       const sig = await cdp.eval(`(() => {
         const s = document.querySelector('.vn-stage');
         if (!s) return location.hash;
+        // 전환은 퇴장 → 카메라 이동 → 차례로 등장 순서로 진행된다. 새 이름표는 투명한 채로 먼저 자리를 잡고,
+        // 사라지는 이름표는 잠깐 DOM에 남는다. 카메라(viewBox)가 멈추고 모든 이름표가 완전히 보일 때까지 기다린다.
+        const vb = s.querySelector('svg.vn-stage-svg')?.getAttribute('viewBox') ?? '';
+        let fading = false;
         const pills = [...s.querySelectorAll('.vn-pill-l')].map(e => {
           const r = e.getBoundingClientRect();
+          if (parseFloat(getComputedStyle(e.parentElement).opacity) < 0.98) fading = true;
           return e.textContent + '@' + Math.round(r.x / 3) + ',' + Math.round(r.y / 3);
         }).join(';');
-        return location.hash + '|' + document.querySelectorAll('.vn-steplist button').length + '|' + s.innerText + '|' + pills;
+        if (fading) return 'fading:' + Math.random();
+        return location.hash + '|' + document.querySelectorAll('.vn-steplist button').length + '|' + s.innerText + '|' + vb + '|' + pills;
       })()`);
       if (sig === last) {
         if (++same >= 2) return;

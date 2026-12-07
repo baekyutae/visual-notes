@@ -8,6 +8,7 @@
   background: var(--surface); border: 1.5px solid var(--outline); border-radius: 14px; box-shadow: var(--hard-shadow);
 }
 .vn-scene:fullscreen { padding: 1rem; background: var(--paper); height: 100vh; }
+.vn-scene:fullscreen .vn-stage { flex-basis: 70%; } /* 전체 화면에서는 늘어난 높이를 무대에 더 준다 */
 .vn-scene-head { display: flex; align-items: center; gap: .55rem; padding: .5rem .8rem; border-bottom: 1.5px solid var(--outline); min-height: 44px; }
 .vn-scene-title { font-size: .86rem; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vn-scene-title b { font-family: var(--font-mono); margin-right: .25rem; }
@@ -23,8 +24,9 @@
 .vn-mini:disabled { opacity: .35; cursor: default; }
 
 /* 무대 */
+/* 무대 높이는 단계 설명 길이와 무관하게 고정한다. 단계를 넘길 때 무대가 출렁이지 않게. */
 .vn-stage {
-  position: relative; flex: 1 1 54%; min-height: 220px;
+  position: relative; flex: 0 0 56%; min-height: 220px;
   background:
     radial-gradient(circle at 50% 48%, transparent 52%, color-mix(in srgb, var(--paper-2) 72%, transparent)),
     var(--paper);
@@ -82,7 +84,7 @@
 .vn-steplist li.on .t { color: var(--ink); font-weight: 700; }
 
 /* 단계 설명 */
-.vn-stepcard { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: .7rem .95rem .55rem; }
+.vn-stepcard { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: .7rem .95rem .55rem; }
 .vn-step-top { display: flex; align-items: center; gap: .5rem; }
 .vn-step-no { font-family: var(--font-mono); font-size: .68rem; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
 .vn-stepcard h3 { margin: .12rem 0 .3rem; font-size: 1.04rem; font-family: var(--font-mono); letter-spacing: -.01em; }
@@ -148,6 +150,10 @@
 }
 .vn-block .shadow, .vn-shelf .shadow { fill: var(--shadow-ink); stroke: none; opacity: .16; }
 .vn-block.dim { opacity: .55; }
+/* 멈춘 장비: 회색 면 + 빨간 X (색은 fill 전환으로 이어서 바뀐다) */
+.vn-block.down .f-base { fill: var(--neutral-soft); }
+.vn-block.down .icon { opacity: .35; }
+.vn-block .down-mark path { fill: none; stroke: var(--bad); stroke-width: 3; stroke-linecap: round; }
 .vn-block .alert-ring { fill: none; stroke: var(--bad); stroke-width: 3.2; animation: vn-pulse 1.2s ease-in-out infinite; }
 @keyframes vn-pulse { 50% { opacity: .2; } }
 
@@ -163,7 +169,7 @@
 /* 블록 위 미니 게이지 바 */
 .vn-meter-pill .m-bg { fill: var(--surface); stroke: var(--edge); stroke-width: 1.5; filter: drop-shadow(2px 2px 0 var(--shadow-ink)); }
 .vn-meter-pill .m-track { fill: var(--line); }
-.vn-meter-pill .m-fill { fill: var(--l4); transition: width .25s, fill .25s; }
+.vn-meter-pill .m-fill { fill: var(--l4); transition: fill .25s; } /* 폭은 Stage의 useTween이 프레임마다 보간한다 */
 .vn-meter-pill.t-warn .m-fill { fill: var(--warn); }
 .vn-meter-pill.t-bad .m-fill { fill: var(--bad); }
 .vn-meter-pill .m-txt { font-family: var(--font-mono); font-size: 9.5px; font-weight: 800; fill: var(--ink); }
@@ -240,7 +246,7 @@
   .vn-scene { top: 56px; z-index: 20; height: 58vh; align-self: stretch; padding: .4rem .5rem; background: var(--paper); border-bottom: 1.5px solid var(--outline); }
   .vn-scene-card { border-radius: 10px; box-shadow: none; min-width: 0; }
   .vn-scene-head { padding: .3rem .55rem; min-height: 34px; }
-  .vn-stage { min-height: 140px; flex-basis: 48%; }
+  .vn-stage { min-height: 140px; flex: 0 0 48%; }
   .vn-tiles { right: 3.4rem; }
   .vn-tile { padding: .12rem .4rem; }
   .vn-tile b { font-size: .7rem; }
