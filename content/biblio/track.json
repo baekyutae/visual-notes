@@ -1,0 +1,274 @@
+{
+ "track": "biblio",
+ "title": "Biblio 시스템 구조",
+ "subtitle": "영상 검색 RAG 서비스의 동작 원리와 데이터 흐름",
+ "order": 2,
+ "chapters": [
+  {
+   "id": "overview",
+   "title": "01 전체 그림"
+  },
+  {
+   "id": "flows",
+   "title": "02 핵심 흐름"
+  },
+  {
+   "id": "details",
+   "title": "03 세부 동작"
+  }
+ ],
+ "lessons": [
+  {
+   "slug": "overview",
+   "chapter": "overview",
+   "title": "Biblio 한눈에 보기",
+   "lede": "Biblio는 프로젝트에 모은 영상으로 질문에 답하는 RAG 서비스다. 서비스 7개가 PostgreSQL 하나와 GCS를 나눠 쓰고, 무거운 처리는 PGMQ 큐로 넘긴다.",
+   "chars": 6233,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "영상을 검색 가능한 문서로",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "컴포넌트 지도",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "저장소 세 겹",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "통신 방식",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "설계 원칙과 배포 배치",
+     "kind": "body"
+    }
+   ]
+  },
+  {
+   "slug": "auth",
+   "chapter": "flows",
+   "title": "인증과 권한",
+   "lede": "Core API가 JWT를 HttpOnly 쿠키로 발급하고, Core API와 Search Service가 같은 패키지로 요청을 인증한다. 서비스 사이 호출은 사용자 토큰과 다른 헤더의 Google ID 토큰으로 확인한다.",
+   "chars": 6104,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "로그인과 토큰 발급",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "요청 인증 순서",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "프록시와 서비스 간 인증",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "소유권 검증",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "운영자 권한",
+     "kind": "body"
+    }
+   ]
+  },
+  {
+   "slug": "video-ingest",
+   "chapter": "flows",
+   "title": "영상 등록과 처리 파이프라인",
+   "lede": "영상 한 개는 Core API가 PREPROCESS_REQUEST를 발행하는 순간부터 Pipeline Worker의 작업 단위 파이프라인으로 넘어간다. 정규화가 15분 part와 프레임 후보를 만들고, part별 STT가 병렬로 돈 뒤, 순서 기반 조립·보강·배치 임베딩을 거쳐 마지막 청크 벡터가 저장될 때 영상이 READY가 된다.",
+   "chars": 11034,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "등록 두 경로: 로컬 파일과 외부 URL",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "파이프라인 시작과 작업 배정",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "정규화: 오디오 part와 프레임 후보",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "병렬 STT와 공정 배정",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "순서 기반 조립: 문장과 청크 확정",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "보강·임베딩·적재와 READY 전환",
+     "kind": "body"
+    }
+   ]
+  },
+  {
+   "slug": "search-rag",
+   "chapter": "flows",
+   "title": "하이브리드 검색과 답변 생성",
+   "lede": "Biblio의 검색은 키워드 검색과 벡터 검색의 순위를 RRF로 합치고, Metadata DB로 다시 확인한 청크만 LLM에 넘긴다. 질의 하나가 Search Service 안에서 답변과 인용 번호가 되는 순서를 따라간다.",
+   "chars": 8050,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "요청 진입과 준비 확인",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "질의 임베딩",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "키워드 검색과 벡터 검색",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "RRF 병합",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "서빙 게이트와 검색 게이트",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "답변 생성과 기록",
+     "kind": "body"
+    }
+   ]
+  },
+  {
+   "slug": "feedback-loop",
+   "chapter": "flows",
+   "title": "피드백에서 모델 배포·롤백까지",
+   "lede": "검색 응답에 누른 좋아요는 원본 로그가 되고, 매일 데이터셋으로, 매주 후보 모델과 평가로 이어진다. 통과한 후보는 엔드포인트 재로드와 전환을 거쳐 배포되고, 문제가 생기면 이전 스냅샷으로 롤백한 뒤 빠진 벡터를 다시 채운다.",
+   "chars": 13492,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "피드백 수집",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "데이터셋 생성",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "학습과 평가",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "후보 배포",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "롤백",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "복구 재임베딩",
+     "kind": "body"
+    }
+   ]
+  },
+  {
+   "slug": "pipeline-recovery",
+   "chapter": "details",
+   "title": "파이프라인 재시도와 복구",
+   "lede": "Biblio 영상 파이프라인의 재시도는 \"확인 처리하지 않은 PGMQ 메시지는 다시 배달된다\"는 성질 위에 서 있다. 단계 큐는 배달 횟수 3에서 FAILED로 멈추고, 복구 스캔이 멈춘 배정을 되살리며, 사용자 재시도는 새 pipeline_run으로 처음부터 다시 처리한다.",
+   "chars": 9856,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "작업 행 상태와 배정기",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "다시 배달되는 메시지와 배달 횟수 상한",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "멈춘 작업 복구와 오래된 메시지",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "실패 기록과 사용자 재시도",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "삭제와 연쇄 정리",
+     "kind": "body"
+    }
+   ]
+  }
+ ]
+}

@@ -8,15 +8,18 @@ description: visual-notes 레슨의 형식을 고르고 절마다 2.5D 장면을
 1. `CONTENT_GUIDE.md`, `src/scenes/types.ts`, `src/scenes/kit.ts`를 확인한다. (이미 읽은 세션에서는 다시 읽지 않는다.)
 2. 레슨 JSON(`content/{트랙}/lessons/{slug}.json`)의 절 목록·요약을 읽고, 절마다 형식과 배지(`개념·과정·비교·문제·실험·보충·문답·정리`)를 정한다.
 3. 장면 파일을 `src/scenes/{트랙}/{slug}.ts`에 작성하고 `complete: true`로 내보낸다. 기준 예시는 `src/scenes/net/tcp-state.ts`다.
+   - **본문 작성**: 저장소·시스템 문서 트랙은 레슨 본문을 `CONTENT_GUIDE.md` 9절(구조·문장·사실/추정 표기)에 맞춰 쓰고, 고친 뒤 `npm run fill:text -- <레슨 JSON>`으로 `text`·`chars`를 다시 채운다.
    - **부품 규칙 (`src/scenes/kit.ts`)**:
      - 장비: `host`, `server`, `db`(3D 원통), `sw`, `router`, `cloud`, `box`, `proc`, `sock`, `attacker`, NIC는 `icon: "nic"`
      - 계층·구조 해부 범례: `callout(id, anchor, at, text, tone)`으로 좌측 정렬 + 점선 지시선 사용
      - 버퍼·큐·테이블·비트: `shelf` + 점유율/부하 표현 시 블록에 `meter: { value, max, label, tone }` 추가
      - 패킷 이동: `flow` (단계당 1~2개 권장, 3개 초과 금지), 실패는 `fail: true`
+     - 시스템 구성(`biblio` 등 저장소 트랙): 서비스 프로세스 `svc`(`l7`), 저장소 `store`(`l3`, 원통), 큐 `queue`(shelf, 칸 tone `l4`), 외부 API `ext`(`l2`, 구름). tone 의미는 `CONTENT_GUIDE.md` 6절의 트랙별 열을 따른다
+     - 배치·경로 도우미: 화면 행·열 좌표 `uv(u, v)`, 블록·선반 사이 경로 `arc(a, b, lift)`, 점 사이 경로 `go(s, e, lift)`, 선반 윗면 `queueTop(shelf)`, 칸 윗면 `cellTop(shelf, i)`
    - **레이아웃 규칙**:
      - 한 장면에 노드 3~5개, 격자 간격 2.5~3.5칸 확보, 앞쪽 하단 노드는 `labelPos: "front"`로 겹침 방지
      - 같은 절의 단계끼리는 같은 배역에 같은 `id`와 좌표를 유지해 제자리에서 이어지게 함
      - 절당 2~4단계 기본, 레슨당 최소 1~2개 핵심 절에 실질적 인터랙티브 `controls`(toggle 또는 range) 포함
 4. `src/scenes/registry.ts`에 `"{트랙}/{slug}": exportName`으로 등록한다.
-5. `npm run build` (`check:content` + `typecheck` + `vite build`)를 실행해 실패 0 · 경고 0을 확인한다.
+5. `npm run build` (`check:content` + `typecheck` + `vite build`)를 실행해 실패 0 · 경고 0을 확인한다. 저장소·시스템 문서 트랙은 `npm run check:style -- <레슨 JSON>`으로 80자 초과 문장 비율이 5% 이하인지도 확인한다.
 6. `npm run check:scenes -- {트랙}/{slug}`로 헤드리스 Chromium 전수 검사를 돌려 런타임 에러·라벨/타일 겹침·텍스트 넘침이 0인지 확인한다. (여러 레슨을 작업할 때는 토큰 절감을 위해 병렬 폭발 대신 선형으로 진행하고, 작업과 검수 역할을 분리한다.)

@@ -303,3 +303,4 @@ flowchart LR
 | Vercel 배포 | 레포를 Vercel에 연결해야 함 |
 | 나머지 레슨 장면 | 13강 외 15개 레슨은 레슨 핵심 과정 하나를 2~4단계로 보여 주는 장면 1개. 절마다 장면으로 확장 |
 | MDX | 새로 손으로 쓰는 자료(CS, 면접 등)를 받을 때 도입 여부 결정 |
+| Biblio 트랙 | 레슨 6개(장 3개, 절 33개), 모든 절에 장면. 근거는 Biblio 커밋 `bdb2cde`(브랜치 `refactor/112-video-pipeline-parallel-processing`). 문서와 코드가 다른 곳은 코드를 따르고 "문서와 다름" 상자로 표기. 계획은 `docs/biblio-plan.md`, 작업 단위는 `docs/biblio-impl-plan.md` |
