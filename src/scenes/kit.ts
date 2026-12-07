@@ -43,6 +43,28 @@ export const attacker = (id: string, at: P2 | P3, label = "공격자", o: Opt = 
   kind: "block", id, at, size: [1.6, 1.6, 1.2], tone: "bad", icon: "attacker", label, ...o,
 });
 
+// Biblio 트랙 부품. tone 의미는 CONTENT_GUIDE.md 6절의 biblio 열을 따른다.
+
+/** 서비스 프로세스 (Core API, Search Service, 워커) */
+export const svc = (id: string, at: P2 | P3, label?: string, o: Opt = {}): Block => ({
+  kind: "block", id, at, size: [1.8, 1.8, 2.0], tone: "l7", icon: "server", label, ...o,
+});
+
+/** 저장소 (PostgreSQL, GCS) */
+export const store = (id: string, at: P2 | P3, label = "PostgreSQL", o: Opt = {}): Block => ({
+  kind: "block", id, at, size: [1.8, 1.8, 1.7], tone: "l3", shape: "cylinder", icon: "db", label, ...o,
+});
+
+/** PGMQ 큐. 칸 색은 slots의 tone으로 준다(큐·메시지는 l4). */
+export const queue = (id: string, at: P2 | P3, slots: Slot[], o: Partial<Shelf> = {}): Shelf => ({
+  kind: "shelf", id, at, slots, ...o,
+});
+
+/** 외부 API (Google STT, Gemini, YouTube) */
+export const ext = (id: string, at: P2 | P3, label?: string, o: Opt = {}): Block => ({
+  kind: "block", id, at, size: [2.2, 2.2, 0.5], tone: "l2", icon: "cloud", label, ...o,
+});
+
 export const cable = (id: string, from: P2 | P3, to: P2 | P3, o: Partial<Link> = {}): Link => ({
   kind: "link", id, from, to, style: "cable", ...o,
 });
@@ -93,6 +115,33 @@ export function above(b: Block, dz = 1.1): P3 {
   const [x, y, z] = topOf(b, 0);
   return [x, y, z + dz];
 }
+
+// ---- 배치·경로 도우미 (biblio 트랙에서 시작, 모든 트랙에서 쓸 수 있다) ----
+
+/** 화면 축 좌표 → 월드 좌표. u는 화면 가로(오른쪽 +), v는 화면 깊이(아래 +). 같은 v는 같은 화면 행이다. */
+export const uv = (u: number, v: number): P2 => [(u + v) / 2, (v - u) / 2];
+
+/** 선반 윗면 가운데 (흐름의 출발·도착점) */
+export function queueTop(s: Shelf, lift = 0.15): P3 {
+  const [x, y, z = 0] = s.at as P3;
+  const c = s.cell ?? 0.8;
+  const n = s.slots.length;
+  return s.dir === "y" ? [x + c / 2, y + (n * c) / 2, z + 0.34 + lift] : [x + (n * c) / 2, y + c / 2, z + 0.34 + lift];
+}
+
+/** 선반 칸 i의 윗면 가운데 */
+export function cellTop(s: Shelf, i: number, lift = 0.1): P3 {
+  const [x, y, z = 0] = s.at as P3;
+  const c = s.cell ?? 0.8;
+  return s.dir === "y" ? [x + c / 2, y + c * i + c / 2, z + 0.34 + lift] : [x + c * i + c / 2, y + c / 2, z + 0.34 + lift];
+}
+
+/** 두 점 사이를 가운데에서 lift만큼 들어 올린 경로 */
+export const go = (s: P3, e: P3, lift = 0.9): P3[] => [s, [(s[0] + e[0]) / 2, (s[1] + e[1]) / 2, Math.max(s[2], e[2]) + lift], e];
+
+/** 두 블록(또는 선반) 윗면을 잇는 경로. 손으로 경유점을 적다 다른 노드를 가로지르는 일을 줄인다. */
+export const arc = (a: Block | Shelf, b: Block | Shelf, lift = 0.9): P3[] =>
+  go(a.kind === "block" ? topOf(a, 0.15) : queueTop(a), b.kind === "block" ? topOf(b, 0.15) : queueTop(b), lift);
 
 export const slots = (n: number, tone: Tone, text?: (i: number) => string | undefined): Slot[] =>
   Array.from({ length: n }, (_, i) => ({ tone, text: text?.(i) }));

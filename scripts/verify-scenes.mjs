@@ -65,17 +65,28 @@ const PORT = 4210 + Math.floor(Math.random() * 70);
 const CDP_PORT = 9280 + Math.floor(Math.random() * 70);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// detached: 자식(vite, chrome 하위 프로세스)까지 한 프로세스 그룹으로 묶어 끝날 때 함께 정리한다.
 const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
   cwd: ROOT,
   stdio: "ignore",
+  detached: true,
 });
 const chrome = spawn(
   CHROME,
   ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${CDP_PORT}`, "--window-size=1280,860", "about:blank"],
-  { stdio: "ignore" },
+  { stdio: "ignore", detached: true },
 );
+function killGroup(child) {
+  try {
+    process.kill(-child.pid, "SIGTERM");
+  } catch {
+    try { child.kill(); } catch {}
+  }
+}
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { killGroup(chrome); killGroup(server); process.exit(130); });
 
-async function waitFor(url, tries = 50) {
+// 다른 작업이 함께 돌 때 미리보기 서버가 10초 안에 뜨지 않는 일이 있어 60초까지 기다린다.
+async function waitFor(url, tries = 300) {
   for (let i = 0; i < tries; i++) {
     try {
       const r = await fetch(url);
@@ -129,20 +140,47 @@ try {
   await cdp.send("Runtime.enable");
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
 
+  // 절 이동·단계 전환 직후에는 이전 장면의 이름표가 남아 있거나 움직이는 중이다.
+  // 장면 글자와 이름표 위치가 연속 세 번 같아질 때까지 기다린 뒤 잰다.
+  async function settle(min = 250, max = 5000) {
+    await sleep(min);
+    const t0 = Date.now();
+    let last = null;
+    let same = 0;
+    while (Date.now() - t0 < max) {
+      const sig = await cdp.eval(`(() => {
+        const s = document.querySelector('.vn-stage');
+        if (!s) return location.hash;
+        const pills = [...s.querySelectorAll('.vn-pill-l')].map(e => {
+          const r = e.getBoundingClientRect();
+          return e.textContent + '@' + Math.round(r.x / 3) + ',' + Math.round(r.y / 3);
+        }).join(';');
+        return location.hash + '|' + document.querySelectorAll('.vn-steplist button').length + '|' + s.innerText + '|' + pills;
+      })()`);
+      if (sig === last) {
+        if (++same >= 2) return;
+      } else {
+        same = 0;
+        last = sig;
+      }
+      await sleep(150);
+    }
+  }
+
   const results = [];
   for (const { track, lesson } of targets) {
     const issues = [];
     let controlsFound = 0;
     for (const sec of lesson.sections) {
       await cdp.send("Page.navigate", { url: `http://127.0.0.1:${PORT}/#/${track}/${lesson.slug}/${encodeURIComponent(sec.key)}` });
-      await sleep(500);
+      await settle(400);
       const stepCount = await cdp.eval(`document.querySelectorAll('.vn-steplist button').length`);
       const visit = stepCount > 1 ? [0, stepCount - 1] : [0];
       let secHasCtrl = false;
       for (const st of visit) {
         if (st > 0) {
           await cdp.eval(`document.querySelectorAll('.vn-steplist button')[${st}]?.click()`);
-          await sleep(340);
+          await settle(250);
         }
         const a = await cdp.eval(`(() => {
           const stage = document.querySelector('.vn-stage');
@@ -193,7 +231,7 @@ try {
   if (cdp.errors.length) exitCode = 1;
   console.log(JSON.stringify({ checked: results.length, runtimeErrors: cdp.errors, results }, null, 2));
 } finally {
-  chrome.kill();
-  server.kill();
+  killGroup(chrome);
+  killGroup(server);
 }
 process.exit(exitCode);

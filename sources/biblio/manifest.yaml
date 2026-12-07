@@ -1,0 +1,149 @@
+# 수집한 원본: Biblio 저장소(공개). 원본 파일은 이 레포에 복사하지 않고 근거 커밋과 파일 경로만 남긴다.
+# 경로는 저장소 루트 기준이다. 비밀값 파일(.env, *.tfvars, .env.compose.example)은 읽거나 옮기지 않는다.
+collectedAt: 2026-12-07
+public: true
+repo: https://github.com/f-lab-edu/Biblio
+localPath: ../Biblio   # visual-notes 레포 기준 상대 경로
+branch: refactor/112-video-pipeline-parallel-processing
+commit: bdb2cde
+lessons:
+  overview:
+    - README.md
+    - docs/system-design.md
+    - docker-compose.yml
+    - infra/terraform/envs/gcp-perf/main.tf
+    - frontend/src/app/api/v1/[...path]/route.ts
+    - services/pipeline-worker/src/bootstrap.py
+    - services/feedback-loop-pipeline/src/bootstrap.py
+    - services/managed-embedding-endpoint/src/api/v1/routers/embed.py
+    - services/managed-embedding-endpoint/src/api/v1/routers/internal.py
+    - services/search-service/src/api/v1/routers/search.py
+    - services/search-service/src/api/v1/routers/internal.py
+    - services/core-api/src/api/v1/routers/
+    - services/core-api/alembic/versions/
+  auth:
+    - packages/biblio-auth/src/biblio_auth/request_auth.py
+    - packages/biblio-auth/src/biblio_auth/context.py
+    - packages/biblio-auth/src/biblio_auth/errors.py
+    - services/core-api/src/services/auth_service.py
+    - services/core-api/src/api/v1/routers/auth.py
+    - services/core-api/src/middlewares/auth.py
+    - services/core-api/src/services/video_service.py
+    - services/core-api/src/services/project_service.py
+    - services/core-api/src/api/v1/routers/admin.py
+    - services/core-api/src/services/admin_service.py
+    - services/search-service/src/middlewares/auth.py
+    - services/search-service/src/infra/db/search_repository.py
+    - frontend/src/app/api/v1/[...path]/route.ts
+    - frontend/src/lib/server/gcp-id-token.ts
+  video-ingest:
+    - services/core-api/src/services/video_service.py
+    - services/core-api/src/infra/storage.py
+    - services/core-api/src/infra/gcs_client.py
+    - services/core-api/src/infra/pgmq_client.py
+    - services/pipeline-worker/src/schemas/messages.py
+    - services/pipeline-worker/src/bootstrap.py
+    - services/pipeline-worker/src/config/settings.py
+    - services/pipeline-worker/src/usecases/start_pipeline.py
+    - services/pipeline-worker/src/infra/db/pipeline_work_repository.py
+    - services/pipeline-worker/src/services/pipeline_work_scheduler.py
+    - services/pipeline-worker/src/infra/db/pipeline_dispatch_unit_of_work.py
+    - services/pipeline-worker/src/services/normalization_service.py
+    - services/pipeline-worker/src/infra/db/normalization_repository.py
+    - services/pipeline-worker/src/infra/media/ffmpeg_client.py
+    - services/pipeline-worker/src/infra/media/youtube_downloader.py
+    - services/pipeline-worker/src/services/transcription_service.py
+    - services/pipeline-worker/src/infra/ai/stt_batch_callable.py
+    - services/pipeline-worker/src/infra/ai/google_stt_adapter.py
+    - services/pipeline-worker/src/infra/db/transcript_assembly.py
+    - services/pipeline-worker/src/services/transcript_assembly_service.py
+    - services/pipeline-worker/src/services/transcript_merge_service.py
+    - services/pipeline-worker/src/services/chunking_service.py
+    - services/pipeline-worker/src/services/enrichment_service.py
+    - services/pipeline-worker/src/infra/ai/vision_adapter.py
+    - services/pipeline-worker/src/infra/ai/gemini_vision_adapter.py
+    - services/pipeline-worker/src/services/embedding_service.py
+    - services/pipeline-worker/src/infra/db/embedding_repository.py
+    - services/pipeline-worker/src/infra/ai/embedding_client.py
+    - services/pipeline-worker/src/infra/db/release_repository.py
+    - docs/ADR/ADR-017-normalization-gcs-media-input-strategy.md
+    - docs/ADR/ADR-018-parallel-stt-chunk-assembly-strategy.md
+    - docs/ADR/ADR-003-chunking-strategy.md
+  search-rag:
+    - services/search-service/src/api/v1/routers/search.py
+    - services/search-service/src/api/v1/routers/internal.py
+    - services/search-service/src/schemas/search_dto.py
+    - services/search-service/src/core/config.py
+    - services/search-service/src/services/search_orchestrator.py
+    - services/search-service/src/services/rrf.py
+    - services/search-service/src/infra/db/search_repository.py
+    - services/search-service/src/services/serving_targets.py
+    - services/search-service/src/infra/embedding/client.py
+    - services/search-service/src/services/prompt_builder.py
+    - services/search-service/src/services/used_refs_parser.py
+    - services/search-service/src/infra/llm/gemini_adapter.py
+    - services/managed-embedding-endpoint/src/core/admission_control.py
+    - services/managed-embedding-endpoint/src/core/settings.py
+    - services/managed-embedding-endpoint/src/api/v1/routers/embed.py
+    - docs/ADR/ADR-004-video-search-retrieval-strategy.md
+  feedback-loop:
+    - services/core-api/src/services/feedback_service.py
+    - services/core-api/src/infra/feedback_delivery/http.py
+    - services/core-api/src/api/v1/routers/feedbacks.py
+    - services/feedback-ingestion-pipeline/config/common/transforms.yaml
+    - services/feedback-ingestion-pipeline/config/production/source_http.yaml
+    - services/feedback-ingestion-pipeline/config/production/sinks_gcs.yaml
+    - services/feedback-loop-pipeline/src/bootstrap.py
+    - services/feedback-loop-pipeline/src/config/settings.py
+    - services/feedback-loop-pipeline/src/runtime/scheduler.py
+    - services/feedback-loop-pipeline/src/runtime/consumer.py
+    - services/feedback-loop-pipeline/src/runtime/messages.py
+    - services/feedback-loop-pipeline/src/dataset/raw_log.py
+    - services/feedback-loop-pipeline/src/dataset/materializer.py
+    - services/feedback-loop-pipeline/src/dataset/batch.py
+    - services/feedback-loop-pipeline/src/run_control/flow.py
+    - services/feedback-loop-pipeline/src/run_control/db_slots.py
+    - services/feedback-loop-pipeline/src/run_control/slots.py
+    - services/feedback-loop-pipeline/src/training/runner.py
+    - services/feedback-loop-pipeline/src/evaluation/evaluator.py
+    - services/feedback-loop-pipeline/src/evaluation/service.py
+    - services/feedback-loop-pipeline/src/evaluation/local_search.py
+    - services/feedback-loop-pipeline/src/release/candidate_deployment.py
+    - services/feedback-loop-pipeline/src/release/transition.py
+    - services/feedback-loop-pipeline/src/release/model_reload.py
+    - services/feedback-loop-pipeline/src/release/serving_reload.py
+    - services/feedback-loop-pipeline/src/release/legacy_reindex.py
+    - services/feedback-loop-pipeline/src/release/rollback.py
+    - services/feedback-loop-pipeline/src/release/recovery.py
+    - services/feedback-loop-pipeline/src/release/video_reembed.py
+    - services/feedback-loop-pipeline/src/infra/db/snapshot_registry.py
+    - services/feedback-loop-pipeline/src/infra/db/snapshot_restore.py
+    - services/core-api/src/api/v1/routers/admin.py
+    - services/core-api/src/services/admin_service.py
+    - docs/ADR/ADR-009-feedback-event-identity-and-deduplication.md
+    - docs/ADR/ADR-010-feedback-dataset-retrieval-group-and-decoupled-training.md
+    - docs/ADR/ADR-011-feedback-loop-run-slot-concurrency.md
+    - docs/ADR/ADR-012-embedding-model-rollback-snapshot-strategy.md
+    - docs/ADR/ADR-015-모델 학습 자동화보다 배포 롤백 검증 우선.md
+  pipeline-recovery:
+    - services/pipeline-worker/src/infra/queue/consumer.py
+    - services/pipeline-worker/src/infra/queue/pgmq_client.py
+    - services/pipeline-worker/src/infra/queue/transactional_pgmq.py
+    - services/pipeline-worker/src/infra/db/stage_message_guard.py
+    - services/pipeline-worker/src/services/pipeline_recovery.py
+    - services/pipeline-worker/src/infra/db/pipeline_work_repository.py
+    - services/pipeline-worker/src/infra/db/models.py
+    - services/pipeline-worker/src/services/transcription_service.py
+    - services/pipeline-worker/src/services/enrichment_service.py
+    - services/pipeline-worker/src/services/embedding_service.py
+    - services/pipeline-worker/src/infra/db/transcription_repository.py
+    - services/pipeline-worker/src/infra/db/enrichment_repository.py
+    - services/pipeline-worker/src/infra/db/embedding_repository.py
+    - services/pipeline-worker/src/services/failure_classifier.py
+    - services/pipeline-worker/src/services/pipeline_errors.py
+    - services/pipeline-worker/src/config/settings.py
+    - services/pipeline-worker/src/usecases/delete_video.py
+    - services/pipeline-worker/src/usecases/delete_project.py
+    - services/core-api/src/services/video_service.py
+    - docs/system-design.md
+    - docs/PRD.md

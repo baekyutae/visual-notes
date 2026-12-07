@@ -15,6 +15,12 @@ import { basics } from "./net/basics";
 import { internetSwitch } from "./net/internet-switch";
 import { l2 } from "./net/l2";
 import { lanWan } from "./net/lan-wan";
+import { overview } from "./biblio/overview";
+import { auth } from "./biblio/auth";
+import { videoIngest } from "./biblio/video-ingest";
+import { searchRag } from "./biblio/search-rag";
+import { feedbackLoop } from "./biblio/feedback-loop";
+import { pipelineRecovery } from "./biblio/pipeline-recovery";
 
 const registry: Record<string, LessonScenes> = {
   "net/tcp-state": tcpState,
@@ -33,6 +39,12 @@ const registry: Record<string, LessonScenes> = {
   "net/internet-switch": internetSwitch,
   "net/l2": l2,
   "net/lan-wan": lanWan,
+  "biblio/overview": overview,
+  "biblio/auth": auth,
+  "biblio/video-ingest": videoIngest,
+  "biblio/search-rag": searchRag,
+  "biblio/feedback-loop": feedbackLoop,
+  "biblio/pipeline-recovery": pipelineRecovery,
 };
 
 export function scenesFor(track: string, slug: string): LessonScenes | undefined {

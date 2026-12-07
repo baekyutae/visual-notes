@@ -1,0 +1,18 @@
+track: biblio
+title: Biblio 시스템 구조
+subtitle: 영상 검색 RAG 서비스의 동작 원리와 데이터 흐름
+order: 2
+chapters:
+  - id: overview
+    title: 01 전체 그림
+  - id: flows
+    title: 02 핵심 흐름
+  - id: details
+    title: 03 세부 동작
+lessons:
+  - overview
+  - auth
+  - video-ingest
+  - search-rag
+  - feedback-loop
+  - pipeline-recovery

@@ -1,0 +1,109 @@
+{
+ "slug": "overview",
+ "track": "biblio",
+ "chapter": "overview",
+ "title": "Biblio 한눈에 보기",
+ "conceptIds": [
+  "biblio.overview"
+ ],
+ "source": {
+  "kind": "repo",
+  "label": "Biblio 저장소 bdb2cde (refactor/112-video-pipeline-parallel-processing)",
+  "url": "https://github.com/f-lab-edu/Biblio",
+  "files": [
+   "README.md",
+   "docs/system-design.md",
+   "docker-compose.yml",
+   "infra/terraform/envs/gcp-perf/main.tf",
+   "frontend/src/app/api/v1/[...path]/route.ts",
+   "services/pipeline-worker/src/bootstrap.py",
+   "services/feedback-loop-pipeline/src/bootstrap.py",
+   "services/managed-embedding-endpoint/src/api/v1/routers/embed.py",
+   "services/search-service/src/infra/db/search_repository.py",
+   "services/core-api/src/api/v1/routers/",
+   "services/core-api/alembic/versions/"
+  ]
+ },
+ "public": true,
+ "createdAt": "2026-12-07",
+ "kicker": "Biblio 시스템 구조 · 01 전체 그림",
+ "lede": "Biblio는 프로젝트에 모은 영상으로 질문에 답하는 RAG 서비스다. 서비스 7개가 PostgreSQL 하나와 GCS를 나눠 쓰고, 무거운 처리는 PGMQ 큐로 넘긴다.",
+ "sections": [
+  {
+   "key": "1",
+   "num": "1",
+   "title": "영상을 검색 가능한 문서로",
+   "kind": "body",
+   "summary": "Biblio는 업로드 경로(비동기)에서 영상을 청크와 벡터로 바꾸고, 검색 경로(동기)에서 그 청크로 답한다",
+   "html": "<div class=\"side\"><span class=\"chip s\">docs/system-design.md 1장</span><span class=\"chip s\">services/core-api/src/api/v1/routers/videos.py</span><span class=\"chip s\">services/search-service/src/api/v1/routers/search.py</span></div>\n<p>Biblio는 영상을 미리 글로 바꿔 두고, 질문이 오면 그 글에서 답을 찾는다. 도서관이 책을 미리 색인해 두는 것과 같다.</p>\n<p>Biblio에서는 Pipeline Worker가 그 색인을 만들고, Search Service가 색인을 찾는다. 처리는 두 갈래로 나뉜다. 경로는 모두 <code>/api/v1</code> 아래에 있다.</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>경로</th><th>시작점</th><th>응답</th><th>하는 일</th></tr></thead>\n<tbody>\n<tr><td>업로드 경로 (비동기)</td><td>Core API <code>POST /projects/{project_id}/videos</code></td><td>201(서명 URL) 또는 202(접수)</td><td>Pipeline Worker가 영상을 청크와 벡터로 바꾼다</td></tr>\n<tr><td>검색 경로 (동기)</td><td>Search Service <code>POST /search</code></td><td>답변 + 근거 청크</td><td>Search Service가 청크를 찾고 Gemini가 답을 쓴다</td></tr>\n<tr><td>피드백 순환</td><td>Core API <code>POST /feedbacks</code></td><td>201</td><td>Feedback Loop Pipeline이 후보 모델을 만들고 배포한다</td></tr>\n</tbody>\n</table>\n</div>\n<p>강의 영상 1개(예시)를 따라가면 순서는 다음과 같다.</p>\n<ol class=\"steps\">\n<li>사용자가 프로젝트에 강의 영상 1개(예시)를 등록한다.</li>\n<li>Core API가 <code>video</code> 행을 <code>PENDING</code>으로 저장한다.</li>\n<li>Core API가 <code>PREPROCESS_REQUEST</code> 메시지를 PGMQ에 넣는다.</li>\n<li>Core API가 접수 응답을 돌려준다. 사용자 요청은 여기서 끝난다.</li>\n<li>Pipeline Worker가 메시지를 꺼내 전사, 청크, 벡터를 만든다.</li>\n<li>영상이 <code>READY</code>가 되면 검색 경로가 그 청크를 쓴다.</li>\n</ol>\n<p>사용자 요청 안에서 Core API는 저장과 발행만 한다. 무거운 처리는 Pipeline Worker가 요청 밖에서 한다.</p>\n<div class=\"box key\"><span class=\"label\">기억할 것</span>업로드는 접수만 하고 끝난다(비동기). 검색은 요청 안에서 답까지 만든다(동기).</div>\n",
+   "text": "docs/system-design.md 1장services/core-api/src/api/v1/routers/videos.pyservices/search-service/src/api/v1/routers/search.py Biblio는 영상을 미리 글로 바꿔 두고, 질문이 오면 그 글에서 답을 찾는다. 도서관이 책을 미리 색인해 두는 것과 같다. Biblio에서는 Pipeline Worker가 그 색인을 만들고, Search Service가 색인을 찾는다. 처리는 두 갈래로 나뉜다. 경로는 모두 /api/v1 아래에 있다. 경로시작점응답하는 일 업로드 경로 (비동기)Core API POST /projects/{project_id}/videos201(서명 URL) 또는 202(접수)Pipeline Worker가 영상을 청크와 벡터로 바꾼다 검색 경로 (동기)Search Service POST /search답변 + 근거 청크Search Service가 청크를 찾고 Gemini가 답을 쓴다 피드백 순환Core API POST /feedbacks201Feedback Loop Pipeline이 후보 모델을 만들고 배포한다 강의 영상 1개(예시)를 따라가면 순서는 다음과 같다. 사용자가 프로젝트에 강의 영상 1개(예시)를 등록한다. Core API가 video 행을 PENDING으로 저장한다. Core API가 PREPROCESS_REQUEST 메시지를 PGMQ에 넣는다. Core API가 접수 응답을 돌려준다. 사용자 요청은 여기서 끝난다. Pipeline Worker가 메시지를 꺼내 전사, 청크, 벡터를 만든다. 영상이 READY가 되면 검색 경로가 그 청크를 쓴다. 사용자 요청 안에서 Core API는 저장과 발행만 한다. 무거운 처리는 Pipeline Worker가 요청 밖에서 한다. 기억할 것업로드는 접수만 하고 끝난다(비동기). 검색은 요청 안에서 답까지 만든다(동기)."
+  },
+  {
+   "key": "2",
+   "num": "2",
+   "title": "컴포넌트 지도",
+   "kind": "body",
+   "summary": "서비스 7개는 진입점, API 2개, 워커 2개, 모델 서빙, 수집으로 나뉘고 공유 인증 패키지가 붙는다",
+   "html": "<div class=\"side\"><span class=\"chip s\">services/</span><span class=\"chip s\">frontend/src/app/api/v1/[...path]/route.ts</span><span class=\"chip s\">packages/biblio-auth/</span><span class=\"chip s\">services/feedback-loop-pipeline/src/bootstrap.py</span></div>\n<p>Biblio는 역할이 다른 프로그램 7개로 나뉜다. 한 프로그램이 모든 일을 하지 않는다.</p>\n<p>저장소의 <code>services/</code> 아래에 백엔드 6개가 있고, <code>frontend/</code>가 일곱 번째다. 역할로 묶으면 아래 표와 같다.</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>묶음</th><th>컴포넌트</th><th>책임</th><th>실행 형태</th></tr></thead>\n<tbody>\n<tr><td>진입점</td><td>Frontend (Next.js)</td><td>화면, <code>/api/v1/**</code> 프록시</td><td>Cloud Run 서비스</td></tr>\n<tr><td>API</td><td>Core API</td><td>인증, 프로젝트·영상, 서명 URL, 큐 발행, 피드백 전달, 롤백 요청, DB 마이그레이션</td><td>Cloud Run 서비스</td></tr>\n<tr><td>API</td><td>Search Service</td><td>하이브리드 검색, RRF, 서빙 게이트, 답변 생성</td><td>Cloud Run 서비스</td></tr>\n<tr><td>모델 서빙</td><td>임베딩 엔드포인트</td><td>BGE-M3 추론, 워크로드별 입장 제어, 모델 재로드</td><td>VM 2대</td></tr>\n<tr><td>워커</td><td>Pipeline Worker</td><td>영상 처리 단계 실행, 삭제</td><td>Cloud Run 워커</td></tr>\n<tr><td>워커</td><td>Feedback Loop Pipeline</td><td>데이터셋, 학습·평가, 배포, 롤백, 재색인, 재임베딩</td><td>Cloud Run 워커 6개</td></tr>\n<tr><td>수집</td><td>Feedback Ingestion Pipeline</td><td>피드백 이벤트를 GCS에 적재</td><td>Cloud Run 서비스</td></tr>\n<tr><td>공유 라이브러리</td><td><code>biblio-auth</code></td><td>JWT·쿠키·CSRF 검증</td><td>Core API와 Search Service가 가져다 쓴다</td></tr>\n</tbody>\n</table>\n</div>\n<p>임베딩 엔드포인트의 서비스 이름은 <code>managed-embedding-endpoint</code>다. Feedback Ingestion Pipeline은 애플리케이션 코드가 없다. Vector 설정 파일만 있다.</p>\n<p>Feedback Loop Pipeline은 코드베이스 하나를 <code>APP_ROLE</code> 값 6개로 따로 띄운다. 역할은 <code>scheduler</code>, <code>dataset-worker</code>, <code>train-release-worker</code>, <code>rollback-worker</code>, <code>legacy-reindex-worker</code>, <code>reembedding-worker</code>다.</p>\n<p>워커는 HTTP 요청을 받지 않는다. 큐를 계속 읽어 일을 가져간다. Pipeline Worker는 큐 7개를 읽는다.</p>\n<div class=\"box check\"><span class=\"label\">문서와 다름</span><code>docs/system-design.md</code> 2.5절은 Pipeline Worker가 한 프로세스에서 <code>DOWNLOAD</code>부터 <code>VECTOR_UPSERT</code>까지 차례로 실행한다고 적는다. 코드는 단계별 큐 4개(<code>NORMALIZE_VIDEO</code>, <code>TRANSCRIBE_PART</code>, <code>ENRICH_CHUNK</code>, <code>EMBED_BATCH</code>)로 일을 나눈다. 자세한 구조는 \"영상 등록과 처리 파이프라인\" 레슨에서 다룬다.</div>\n<div class=\"box key\"><span class=\"label\">기억할 것</span>요청은 Frontend를 거쳐 Core API나 Search Service로 들어간다. 무거운 일은 워커 두 종류가 큐에서 꺼내 처리한다.</div>\n",
+   "text": "services/frontend/src/app/api/v1/[...path]/route.tspackages/biblio-auth/services/feedback-loop-pipeline/src/bootstrap.py Biblio는 역할이 다른 프로그램 7개로 나뉜다. 한 프로그램이 모든 일을 하지 않는다. 저장소의 services/ 아래에 백엔드 6개가 있고, frontend/가 일곱 번째다. 역할로 묶으면 아래 표와 같다. 묶음컴포넌트책임실행 형태 진입점Frontend (Next.js)화면, /api/v1/** 프록시Cloud Run 서비스 APICore API인증, 프로젝트·영상, 서명 URL, 큐 발행, 피드백 전달, 롤백 요청, DB 마이그레이션Cloud Run 서비스 APISearch Service하이브리드 검색, RRF, 서빙 게이트, 답변 생성Cloud Run 서비스 모델 서빙임베딩 엔드포인트BGE-M3 추론, 워크로드별 입장 제어, 모델 재로드VM 2대 워커Pipeline Worker영상 처리 단계 실행, 삭제Cloud Run 워커 워커Feedback Loop Pipeline데이터셋, 학습·평가, 배포, 롤백, 재색인, 재임베딩Cloud Run 워커 6개 수집Feedback Ingestion Pipeline피드백 이벤트를 GCS에 적재Cloud Run 서비스 공유 라이브러리biblio-authJWT·쿠키·CSRF 검증Core API와 Search Service가 가져다 쓴다 임베딩 엔드포인트의 서비스 이름은 managed-embedding-endpoint다. Feedback Ingestion Pipeline은 애플리케이션 코드가 없다. Vector 설정 파일만 있다. Feedback Loop Pipeline은 코드베이스 하나를 APP_ROLE 값 6개로 따로 띄운다. 역할은 scheduler, dataset-worker, train-release-worker, rollback-worker, legacy-reindex-worker, reembedding-worker다. 워커는 HTTP 요청을 받지 않는다. 큐를 계속 읽어 일을 가져간다. Pipeline Worker는 큐 7개를 읽는다. 문서와 다름docs/system-design.md 2.5절은 Pipeline Worker가 한 프로세스에서 DOWNLOAD부터 VECTOR_UPSERT까지 차례로 실행한다고 적는다. 코드는 단계별 큐 4개(NORMALIZE_VIDEO, TRANSCRIBE_PART, ENRICH_CHUNK, EMBED_BATCH)로 일을 나눈다. 자세한 구조는 \"영상 등록과 처리 파이프라인\" 레슨에서 다룬다. 기억할 것요청은 Frontend를 거쳐 Core API나 Search Service로 들어간다. 무거운 일은 워커 두 종류가 큐에서 꺼내 처리한다."
+  },
+  {
+   "key": "3",
+   "num": "3",
+   "title": "저장소 세 겹",
+   "kind": "body",
+   "summary": "PostgreSQL 하나가 Metadata DB, Vector Store, Message Broker를 맡고 큰 파일은 GCS 버킷 3개에 둔다",
+   "html": "<div class=\"side\"><span class=\"chip s\">docker-compose.yml</span><span class=\"chip s\">infra/e2e-db/Dockerfile</span><span class=\"chip s\">infra/terraform/envs/gcp-perf/main.tf</span><span class=\"chip s\">services/core-api/alembic/versions/</span></div>\n<p>Biblio의 데이터베이스는 서버 한 대지만 세 가지 일을 맡는다. 건물 한 채에 사무실, 창고, 우편함이 함께 있는 것과 같다.</p>\n<p>Biblio에서는 PostgreSQL 16 하나가 Metadata DB, Vector Store, Message Broker를 함께 맡는다.</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>논리 이름</th><th>실제 구현</th><th>담는 것</th></tr></thead>\n<tbody>\n<tr><td>Metadata DB (SOT)</td><td>PostgreSQL 테이블</td><td>사용자, 프로젝트, 영상, 청크, 작업 상태, 릴리스, 스냅샷</td></tr>\n<tr><td>Vector Store</td><td><code>vector_index_entry</code> 테이블 + pgvector</td><td>청크 임베딩 벡터와 검색 범위 필드</td></tr>\n<tr><td>Message Broker</td><td>pgmq 확장</td><td>큐 메시지(식별자, <code>trace_id</code>, <code>attempt</code>)</td></tr>\n</tbody>\n</table>\n</div>\n<p>세 저장소는 논리적으로만 나뉜다. 물리적으로는 PostgreSQL VM 한 대다. 로컬 개발용 DB 이미지도 <code>pgvector/pgvector:pg16</code>에 pgmq를 더해 만든다.</p>\n<p>스키마는 Core API가 소유한다. Core API의 Alembic 마이그레이션이 전체 테이블을 만든다. 마이그레이션 <code>0003</code>이 <code>vector</code> 확장을 켠다.</p>\n<p>큰 파일은 Cloud Storage(GCS)에 둔다. Terraform은 버킷 3개를 만든다.</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>버킷</th><th>담는 것</th></tr></thead>\n<tbody>\n<tr><td>영상</td><td>원본 영상, 오디오 part, 프레임 후보, part STT 결과</td></tr>\n<tr><td>피드백 로그</td><td>피드백 원본 로그와 오류 로그</td></tr>\n<tr><td>ML 산출물</td><td>데이터셋, 모델 산출물</td></tr>\n</tbody>\n</table>\n</div>\n<p>벡터는 Metadata DB에서 파생된 사본이다. 그래서 Search Service는 벡터 검색 결과를 Metadata DB로 다시 확인한다.</p>\n<div class=\"box key\"><span class=\"label\">기억할 것</span>PostgreSQL 하나가 세 역할을 맡고, 기준(SOT)은 Metadata DB다. 큰 파일만 GCS 버킷 3개에 나눠 둔다.</div>\n",
+   "text": "docker-compose.ymlinfra/e2e-db/Dockerfileinfra/terraform/envs/gcp-perf/main.tfservices/core-api/alembic/versions/ Biblio의 데이터베이스는 서버 한 대지만 세 가지 일을 맡는다. 건물 한 채에 사무실, 창고, 우편함이 함께 있는 것과 같다. Biblio에서는 PostgreSQL 16 하나가 Metadata DB, Vector Store, Message Broker를 함께 맡는다. 논리 이름실제 구현담는 것 Metadata DB (SOT)PostgreSQL 테이블사용자, 프로젝트, 영상, 청크, 작업 상태, 릴리스, 스냅샷 Vector Storevector_index_entry 테이블 + pgvector청크 임베딩 벡터와 검색 범위 필드 Message Brokerpgmq 확장큐 메시지(식별자, trace_id, attempt) 세 저장소는 논리적으로만 나뉜다. 물리적으로는 PostgreSQL VM 한 대다. 로컬 개발용 DB 이미지도 pgvector/pgvector:pg16에 pgmq를 더해 만든다. 스키마는 Core API가 소유한다. Core API의 Alembic 마이그레이션이 전체 테이블을 만든다. 마이그레이션 0003이 vector 확장을 켠다. 큰 파일은 Cloud Storage(GCS)에 둔다. Terraform은 버킷 3개를 만든다. 버킷담는 것 영상원본 영상, 오디오 part, 프레임 후보, part STT 결과 피드백 로그피드백 원본 로그와 오류 로그 ML 산출물데이터셋, 모델 산출물 벡터는 Metadata DB에서 파생된 사본이다. 그래서 Search Service는 벡터 검색 결과를 Metadata DB로 다시 확인한다. 기억할 것PostgreSQL 하나가 세 역할을 맡고, 기준(SOT)은 Metadata DB다. 큰 파일만 GCS 버킷 3개에 나눠 둔다."
+  },
+  {
+   "key": "4",
+   "num": "4",
+   "title": "통신 방식",
+   "kind": "body",
+   "summary": "바로 답할 일은 HTTP, 오래 걸리는 일은 PGMQ, 모델 교체는 내부 재로드 호출로 전한다",
+   "html": "<div class=\"side\"><span class=\"chip s\">frontend/src/app/api/v1/[...path]/route.ts</span><span class=\"chip s\">services/core-api/src/services/video_service.py</span><span class=\"chip s\">services/core-api/src/infra/feedback_delivery/http.py</span><span class=\"chip s\">services/feedback-loop-pipeline/src/release/</span><span class=\"chip s\">services/managed-embedding-endpoint/src/api/v1/routers/</span></div>\n<p>바로 답이 필요한 일은 HTTP로 묻는다. 나중에 해도 되는 일은 큐에 메시지로 남긴다.</p>\n<p>Biblio의 통신 방식은 다섯 가지다.</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>방식</th><th>보내는 쪽 → 받는 쪽</th><th>예</th></tr></thead>\n<tbody>\n<tr><td>동기 HTTP + 프록시 분기</td><td>브라우저 → Frontend → Core API 또는 Search Service</td><td>첫 경로 조각이 <code>search</code>면 Search Service</td></tr>\n<tr><td>PGMQ 큐</td><td>Core API → Pipeline Worker</td><td><code>PREPROCESS_REQUEST</code>, <code>DELETE_REQUEST</code>, <code>PROJECT_DELETE_REQUEST</code></td></tr>\n<tr><td>PGMQ 큐</td><td>Core API → Feedback Loop Pipeline</td><td><code>ROLLBACK_REQUEST</code> (<code>feedback.rollback.high</code>)</td></tr>\n<tr><td>HTTP 전달</td><td>Core API → Feedback Ingestion Pipeline</td><td>피드백 이벤트</td></tr>\n<tr><td>내부 재로드</td><td>Feedback Loop Pipeline → 임베딩 엔드포인트, Search Service</td><td><code>POST /internal/reload-models</code>, <code>POST /internal/reload-serving-targets</code></td></tr>\n<tr><td>임베딩 호출</td><td>Search Service, Pipeline Worker → 임베딩 엔드포인트</td><td><code>POST /embed</code> + <code>X-Embedding-Workload</code> 헤더</td></tr>\n<tr><td>외부 API</td><td>Pipeline Worker, Search Service → Google</td><td>Speech-to-Text, Gemini Vision, Gemini LLM, YouTube(yt-dlp)</td></tr>\n</tbody>\n</table>\n</div>\n<p>프록시 분기는 <code>route.ts</code>의 <code>selectBackendBase</code>가 정한다. 첫 경로 조각이 <code>search</code>면 <code>SEARCH_SERVICE_URL</code>을 고른다. 나머지는 <code>CORE_API_URL</code>을 고른다.</p>\n<p>큐 메시지에는 데이터 본문을 담지 않는다. 봉투에는 메시지 타입, <code>trace_id</code>, <code>attempt</code>, 영상 식별자가 들어간다.</p>\n<p>임베딩 엔드포인트는 <code>X-Embedding-Workload</code> 헤더로 요청 종류를 나눈다. Search Service는 <code>search</code>를 보낸다. Pipeline Worker는 <code>video_preprocess</code>를 보낸다.</p>\n<div class=\"box key\"><span class=\"label\">기억할 것</span>바로 답해야 하면 HTTP, 오래 걸리면 PGMQ, 모델이 바뀌면 내부 재로드 호출을 쓴다.</div>\n",
+   "text": "frontend/src/app/api/v1/[...path]/route.tsservices/core-api/src/services/video_service.pyservices/core-api/src/infra/feedback_delivery/http.pyservices/feedback-loop-pipeline/src/release/services/managed-embedding-endpoint/src/api/v1/routers/ 바로 답이 필요한 일은 HTTP로 묻는다. 나중에 해도 되는 일은 큐에 메시지로 남긴다. Biblio의 통신 방식은 다섯 가지다. 방식보내는 쪽 → 받는 쪽예 동기 HTTP + 프록시 분기브라우저 → Frontend → Core API 또는 Search Service첫 경로 조각이 search면 Search Service PGMQ 큐Core API → Pipeline WorkerPREPROCESS_REQUEST, DELETE_REQUEST, PROJECT_DELETE_REQUEST PGMQ 큐Core API → Feedback Loop PipelineROLLBACK_REQUEST (feedback.rollback.high) HTTP 전달Core API → Feedback Ingestion Pipeline피드백 이벤트 내부 재로드Feedback Loop Pipeline → 임베딩 엔드포인트, Search ServicePOST /internal/reload-models, POST /internal/reload-serving-targets 임베딩 호출Search Service, Pipeline Worker → 임베딩 엔드포인트POST /embed + X-Embedding-Workload 헤더 외부 APIPipeline Worker, Search Service → GoogleSpeech-to-Text, Gemini Vision, Gemini LLM, YouTube(yt-dlp) 프록시 분기는 route.ts의 selectBackendBase가 정한다. 첫 경로 조각이 search면 SEARCH_SERVICE_URL을 고른다. 나머지는 CORE_API_URL을 고른다. 큐 메시지에는 데이터 본문을 담지 않는다. 봉투에는 메시지 타입, trace_id, attempt, 영상 식별자가 들어간다. 임베딩 엔드포인트는 X-Embedding-Workload 헤더로 요청 종류를 나눈다. Search Service는 search를 보낸다. Pipeline Worker는 video_preprocess를 보낸다. 기억할 것바로 답해야 하면 HTTP, 오래 걸리면 PGMQ, 모델이 바뀌면 내부 재로드 호출을 쓴다."
+  },
+  {
+   "key": "5",
+   "num": "5",
+   "title": "설계 원칙과 배포 배치",
+   "kind": "body",
+   "summary": "Metadata DB가 기준이고 공개 진입점은 Frontend 하나이며, 데이터는 VPC 안 VM에 있다",
+   "html": "<div class=\"side\"><span class=\"chip s\">docs/system-design.md 1.1</span><span class=\"chip s\">services/search-service/src/infra/db/search_repository.py</span><span class=\"chip s\">services/pipeline-worker/src/usecases/start_pipeline.py</span><span class=\"chip s\">infra/terraform/envs/gcp-perf/main.tf</span><span class=\"chip s\">infra/terraform/modules/network/main.tf</span></div>\n<p>Biblio의 모든 서비스는 몇 가지 약속을 함께 지킨다. 아래 원칙 5개는 <code>docs/system-design.md</code> 1.1절에 있고, 코드에서도 확인된다.</p>\n<div class=\"table-wrap\">\n<table>\n<thead><tr><th>원칙</th><th>코드에서 확인한 곳</th></tr></thead>\n<tbody>\n<tr><td>1. Metadata DB가 유일한 SOT다. 벡터 검색 결과도 Metadata DB로 다시 검증한다</td><td><code>search_repository.py</code> <code>sot_gate</code></td></tr>\n<tr><td>2. 검색 범위는 사용자와 그 사용자가 소유한 프로젝트 하나다</td><td><code>fts_search</code>, <code>ann_search</code>, <code>sot_gate</code>의 SQL에 모두 <code>user_id</code>·<code>project_id</code> 조건</td></tr>\n<tr><td>3. 무거운 작업은 API 요청 안에서 하지 않는다</td><td><code>videos.py</code>의 202 응답, <code>PREPROCESS_REQUEST</code> 발행</td></tr>\n<tr><td>4. 서빙 모델은 <code>model_release</code> 한 줄이 정한다</td><td><code>get_serving_search_targets</code>가 <code>singleton_key == 1</code> 행을 읽는다</td></tr>\n<tr><td>5. 상태 전이는 DB 상태 컬럼으로 통제한다</td><td><code>start_pipeline.py</code>의 <code>DELETING</code> 확인, <code>normalization_service.py</code> <code>_discard_if_inactive</code></td></tr>\n</tbody>\n</table>\n</div>\n<p>배포는 Google Cloud 한 곳에 있다. 아래 그림은 Terraform <code>envs/gcp-perf</code> 기준 배치다.</p>\n<figure><img src=\"/figures/biblio/deployment.png\" alt=\"Biblio 배포 배치도. 브라우저가 Cloud Run의 Frontend를 부르고, Frontend가 Core API와 Search Service를 부른다. VPC 안에 PostgreSQL VM과 임베딩 VM 2대가 있다.\"><figcaption><b>Biblio 배포 배치.</b> 대표 호출만 그렸다. 모든 Cloud Run 서비스와 워커는 VPC 내부 주소로 PostgreSQL VM에 접속한다. Search Service도 Gemini를 부른다.</figcaption></figure>\n<ol class=\"steps\">\n<li>Terraform은 <code>frontend</code>에만 <code>allUsers</code> 호출 권한을 준다.</li>\n<li>Core API와 Search Service는 Frontend 서비스 계정이 부를 수 있다.</li>\n<li>Feedback Ingestion Pipeline은 Core API 서비스 계정만 부를 수 있다.</li>\n<li>Pipeline Worker와 Feedback Loop 워커 6개는 HTTP 없는 Cloud Run 워커다.</li>\n<li>PostgreSQL VM과 임베딩 VM 2대는 VPC 안에 있다.</li>\n<li>PostgreSQL VM 방화벽은 Cloud Run 서브넷과 임베딩 서브넷의 5432 연결을 받는다.</li>\n<li>임베딩 VM 방화벽은 Cloud Run 서브넷의 8000·1080 포트 연결을 받는다.</li>\n<li>두 VM 모두 관리용 IAP SSH(22번 포트)를 따로 허용한다.</li>\n</ol>\n<p>부하 테스트 러너의 서비스 계정도 Core API와 Search Service를 부를 수 있다. 이 레슨은 부하 테스트를 다루지 않는다.</p>\n<div class=\"box note\"><span class=\"label\">추정</span>Terraform 변수 <code>search_embedding_cutover_enabled</code>의 기본값은 <code>false</code>다. 이 값이 <code>false</code>면 Search Service도 배치용 임베딩 VM 주소를 쓴다. 실제 환경 값은 변수 파일에 있어 확인하지 않았다. 검색용 VM이 실제로 쓰이는지는 환경 값에 달려 있다.</div>\n<div class=\"box key\"><span class=\"label\">기억할 것</span>공개 진입점은 Frontend 하나다. 데이터와 모델 서빙은 VPC 안 VM 3대에 있고, 기준은 Metadata DB다.</div>\n",
+   "text": "docs/system-design.md 1.1services/search-service/src/infra/db/search_repository.pyservices/pipeline-worker/src/usecases/start_pipeline.pyinfra/terraform/envs/gcp-perf/main.tfinfra/terraform/modules/network/main.tf Biblio의 모든 서비스는 몇 가지 약속을 함께 지킨다. 아래 원칙 5개는 docs/system-design.md 1.1절에 있고, 코드에서도 확인된다. 원칙코드에서 확인한 곳 1. Metadata DB가 유일한 SOT다. 벡터 검색 결과도 Metadata DB로 다시 검증한다search_repository.py sot_gate 2. 검색 범위는 사용자와 그 사용자가 소유한 프로젝트 하나다fts_search, ann_search, sot_gate의 SQL에 모두 user_id·project_id 조건 3. 무거운 작업은 API 요청 안에서 하지 않는다videos.py의 202 응답, PREPROCESS_REQUEST 발행 4. 서빙 모델은 model_release 한 줄이 정한다get_serving_search_targets가 singleton_key == 1 행을 읽는다 5. 상태 전이는 DB 상태 컬럼으로 통제한다start_pipeline.py의 DELETING 확인, normalization_service.py _discard_if_inactive 배포는 Google Cloud 한 곳에 있다. 아래 그림은 Terraform envs/gcp-perf 기준 배치다. Biblio 배포 배치. 대표 호출만 그렸다. 모든 Cloud Run 서비스와 워커는 VPC 내부 주소로 PostgreSQL VM에 접속한다. Search Service도 Gemini를 부른다. Terraform은 frontend에만 allUsers 호출 권한을 준다. Core API와 Search Service는 Frontend 서비스 계정이 부를 수 있다. Feedback Ingestion Pipeline은 Core API 서비스 계정만 부를 수 있다. Pipeline Worker와 Feedback Loop 워커 6개는 HTTP 없는 Cloud Run 워커다. PostgreSQL VM과 임베딩 VM 2대는 VPC 안에 있다. PostgreSQL VM 방화벽은 Cloud Run 서브넷과 임베딩 서브넷의 5432 연결을 받는다. 임베딩 VM 방화벽은 Cloud Run 서브넷의 8000·1080 포트 연결을 받는다. 두 VM 모두 관리용 IAP SSH(22번 포트)를 따로 허용한다. 부하 테스트 러너의 서비스 계정도 Core API와 Search Service를 부를 수 있다. 이 레슨은 부하 테스트를 다루지 않는다. 추정Terraform 변수 search_embedding_cutover_enabled의 기본값은 false다. 이 값이 false면 Search Service도 배치용 임베딩 VM 주소를 쓴다. 실제 환경 값은 변수 파일에 있어 확인하지 않았다. 검색용 VM이 실제로 쓰이는지는 환경 값에 달려 있다. 기억할 것공개 진입점은 Frontend 하나다. 데이터와 모델 서빙은 VPC 안 VM 3대에 있고, 기준은 Metadata DB다."
+  }
+ ],
+ "review": [
+  {
+   "q": "업로드 경로와 검색 경로는 응답 시점이 어떻게 다른가?",
+   "a": "<p>업로드 경로는 Core API가 영상 행을 저장하고 <code>PREPROCESS_REQUEST</code>를 발행한 뒤 바로 201이나 202로 응답한다. 처리는 Pipeline Worker가 나중에 한다. 검색 경로는 Search Service가 한 요청 안에서 검색과 답변 생성을 끝내고 응답한다. 근거: <code>routers/videos.py</code>, <code>search_orchestrator.py</code>.</p>"
+  },
+  {
+   "q": "Biblio의 서비스 7개를 역할로 묶어 말해 보라. 공유 인증 패키지는 어디에 쓰이는가?",
+   "a": "<p>진입점 Frontend, API인 Core API와 Search Service, 워커인 Pipeline Worker와 Feedback Loop Pipeline, 모델 서빙인 임베딩 엔드포인트, 수집인 Feedback Ingestion Pipeline이다. <code>biblio-auth</code>는 Core API와 Search Service가 JWT·쿠키·CSRF 검증에 쓴다. 근거: <code>packages/biblio-auth/src/biblio_auth/request_auth.py</code>.</p>"
+  },
+  {
+   "q": "Metadata DB, Vector Store, Message Broker는 물리적으로 몇 대인가? 그렇게 둔 이유는 무엇인가?",
+   "a": "<p>PostgreSQL 16 한 대다. 테이블, pgvector, pgmq가 같은 인스턴스에 있다. 저장소를 하나로 두면 영상 상태와 큐 메시지를 같은 DB 안에서 다룰 수 있다. 다만 이 이유는 코드에 적혀 있지 않은 해석이다. 근거: <code>infra/terraform/envs/gcp-perf/main.tf</code> <code>postgres_vm</code>, <code>docs/system-design.md</code> 7.1.</p>"
+  },
+  {
+   "q": "Search Service가 벡터 검색 결과를 그대로 쓰지 않고 Metadata DB로 다시 확인하는 이유는?",
+   "a": "<p>Vector Store는 Metadata DB에서 파생된 사본이라 늦거나 일부가 틀릴 수 있다. 그래서 <code>sot_gate</code>가 사용자 소유, 프로젝트 범위, <code>READY</code>, <code>SERVABLE</code>, <code>ACTIVE</code>를 Metadata DB에서 다시 확인한다. 근거: <code>search_repository.py</code>.</p>"
+  },
+  {
+   "q": "모델이 바뀌었을 때 Search Service는 어떻게 알게 되는가?",
+   "a": "<p>Feedback Loop Pipeline이 Search Service의 <code>POST /internal/reload-serving-targets</code>를 부른다. Search Service는 <code>model_release</code> 행을 다시 읽어 메모리의 검색 대상을 바꾼다. 근거: <code>search-service/src/api/v1/routers/internal.py</code>, <code>release/serving_reload.py</code>.</p>"
+  },
+  {
+   "q": "Core API가 큐 발행에 끝내 실패하면 사용자는 어떤 결과를 받는가?",
+   "a": "<p>Core API는 발행을 최대 3회 시도하고, 모두 실패하면 오류로 응답한다. 재시도 요청이었으면 영상 상태를 이전 실패 상태로 되돌린다. 근거: <code>video_service.py</code> <code>_publish_message</code>, <code>_restore_video_failure</code>.</p>"
+  },
+  {
+   "q": "인터넷에서 Core API를 직접 부를 수 있는가?",
+   "a": "<p>부를 수 없다. Terraform은 <code>allUsers</code> 호출 권한을 frontend에만 준다. Core API는 Frontend 서비스 계정과 부하 테스트 계정만 부를 수 있다. 근거: <code>infra/terraform/envs/gcp-perf/main.tf</code>.</p>"
+  }
+ ],
+ "chars": 6233
+}

@@ -10,6 +10,8 @@
     "sync:index": "node scripts/sync-index.mjs",
     "check:content": "node scripts/check-content.mjs",
     "check:scenes": "node scripts/verify-scenes.mjs",
+    "fill:text": "node scripts/fill-lesson-text.mjs",
+    "check:style": "node scripts/check-style.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "repository": {

@@ -18,6 +18,12 @@ concepts:
   net.connection-illusion: 연결 판단과 현실의 차이, heartbeat
   net.tcp-failure: 유실·재전송, SACK, Zero window
   net.tcp-io: TCP 송수신 버퍼, send/recv
+  biblio.overview: Biblio 컴포넌트 구성, 저장소, 통신 방식, 설계 원칙
+  biblio.auth: JWT·쿠키·CSRF 인증, 서비스 간 인증, 소유권 검증
+  biblio.video-ingest: 영상 등록, 작업 단위 파이프라인(정규화·STT·조립·보강·임베딩)
+  biblio.search-rag: 하이브리드 검색, RRF, 서빙 게이트, RAG 답변
+  biblio.feedback-loop: 피드백 수집, 데이터셋, 학습·평가, 모델 배포·롤백
+  biblio.pipeline-recovery: 큐 재배달, 재시도 상한, 복구 스캔, 실패 기록, 삭제
 
 terms:
   - term: 소켓
@@ -44,3 +50,43 @@ terms:
     avoid: [시퀀스넘버]
   - term: 프로토콜 스택
     avoid: [프로토콜스택]
+  - term: Core API
+    avoid: [코어 API, 코어API]
+  - term: Search Service
+    avoid: [서치 서비스]
+  - term: Pipeline Worker
+    avoid: [파이프라인워커]
+  - term: 임베딩 엔드포인트
+    avoid: [임베딩엔드포인트]
+  - term: 서명 URL
+    avoid: [사인드 URL]
+  - term: 가시성 타임아웃
+    avoid: [가시성타임아웃]
+  - term: 하이브리드 검색
+    avoid: [하이브리드검색]
+  - term: 서빙 게이트
+    avoid: [서빙게이트]
+  - term: 검색 게이트
+    avoid: [검색게이트]
+  - term: 타임스탬프
+    avoid: [타임 스탬프]
+  - term: 메타데이터
+    avoid: [메타 데이터]
+  - term: 재시도
+    avoid: [리트라이]
+  - term: 복구 스캔
+    avoid: [복구스캔, 리커버리 스캔]
+  - term: 배정기
+    avoid: [디스패처]
+  - term: 메시지 판정기
+    avoid: [메세지 판정기, 판정 가드]
+  - term: 확인 처리
+    avoid: [ack 처리, 애크]
+  - term: 배달 횟수
+    avoid: [딜리버리 횟수]
+  - term: 검색 대상
+    avoid: [서빙 타깃, 서빙타깃]
+  - term: 실행 슬롯
+    avoid: [런 슬롯, 실행슬롯]
+  - term: 스냅샷 레지스트리
+    avoid: [스냅샷레지스트리]
