@@ -12,6 +12,10 @@ chapters:
     title: 03 L3
   - id: l4
     title: 04 L4
+  - id: l7
+    title: 05 L7
+  - id: web
+    title: 06 웹 서비스 구조
 lessons:
   - slug: basics
     chapter: basics
@@ -93,3 +97,23 @@ lessons:
     title: TCP 송수신 구조
     lectures: [17]
     layer: l4
+  - slug: url-dns
+    chapter: l7
+    title: URL, URI와 DNS
+    lectures: [18]
+    layer: l7
+  - slug: dns-cache
+    chapter: l7
+    title: DNS 캐싱과 Route 53
+    lectures: [19]
+    layer: l7
+  - slug: http-rest
+    chapter: l7
+    title: HTTP와 REST API
+    lectures: [20]
+    layer: l7
+  - slug: web-monolith
+    chapter: web
+    title: 웹 서비스의 발전과 모놀리식 구조
+    lectures: [21]
+    layer: l7

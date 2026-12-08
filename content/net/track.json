@@ -18,6 +18,14 @@
   {
    "id": "l4",
    "title": "04 L4"
+  },
+  {
+   "id": "l7",
+   "title": "05 L7"
+  },
+  {
+   "id": "web",
+   "title": "06 웹 서비스 구조"
   }
  ],
  "lessons": [
@@ -1377,6 +1385,352 @@
     {
      "key": "qa",
      "num": "10",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "url-dns",
+   "chapter": "l7",
+   "title": "URL, URI와 DNS",
+   "layer": "l7",
+   "lectures": [
+    18
+   ],
+   "lede": "7장 \"웹을 이루는 핵심 기술\"의 시작이다. URL과 URI가 무엇을 가리키는지, 주소창 형식을 어떻게 읽는지 정리하고, 이름을 IP로 바꿔 주는 DNS의 트리 구조와 캐시 DNS의 동작을 따라간다. 질의응답에서는 IP로 접속하면 안 되는 이유, 유해 사이트 차단, Cloudflare의 프록시 구조를 다룬다.",
+   "chars": 29042,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "URL과 URI",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "도메인 네임과 호스트 네임",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "주소창 형식 읽기",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "DNS는 분산 데이터베이스",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "도메인 이름의 트리 구조",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "캐시 DNS와 1.25 인터넷 대란",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "캐시 DNS가 이름을 찾는 과정",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "루트 DNS는 DNS만 상대한다",
+     "kind": "body"
+    },
+    {
+     "key": "9",
+     "num": "9",
+     "title": "A 레코드와 CNAME",
+     "kind": "body"
+    },
+    {
+     "key": "10",
+     "num": "10",
+     "title": "nslookup 결과 읽기",
+     "kind": "body"
+    },
+    {
+     "key": "11",
+     "num": "11",
+     "title": "DNS 설정이 조작되면",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "12",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "dns-cache",
+   "chapter": "l7",
+   "title": "DNS 캐싱과 Route 53",
+   "layer": "l7",
+   "lectures": [
+    19
+   ],
+   "lede": "18강의 캐시 DNS 이야기를 집 안으로 가져와, 공유기·운영체제·브라우저 곳곳에서 DNS 응답이 캐싱된다는 것과 hosts 파일의 역할을 정리한다. 이어서 도메인을 산 뒤 DNS를 누가 운영하는지(가비아 대행, AWS Route 53), 권한 있는 DNS와 위임, CloudFront CDN·WAF까지 이어지는 이름 풀이를 강사가 운영하는 nullnull.co.kr의 실제 설정으로 따라간다. 엔드포인트 보안(EDR)이 감시하는 지점, S3의 Presigned URL, 클라우드 선택 이유에 대한 질의응답도 담았다.",
+   "chars": 28377,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "공유기는 집 안의 캐시 DNS",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "DNS 응답이 캐싱되는 곳",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "hosts 파일과 localhost",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "\"주소창에 URL을 치면?\"",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "도메인을 사면 DNS는 누가 운영하나",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "Route 53 레코드 목록 읽기",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "권한 있는 DNS와 위임",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "CDN·WAF까지 이어지는 이름 풀이",
+     "kind": "body"
+    },
+    {
+     "key": "9",
+     "num": "9",
+     "title": "면접 답의 범위와 해커 관점",
+     "kind": "body"
+    },
+    {
+     "key": "10",
+     "num": "10",
+     "title": "엔드포인트 보안이 감시하는 지점",
+     "kind": "body"
+    },
+    {
+     "key": "11",
+     "num": "11",
+     "title": "S3와 Presigned URL",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "12",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "http-rest",
+   "chapter": "l7",
+   "title": "HTTP와 REST API",
+   "layer": "l7",
+   "lectures": [
+    20
+   ],
+   "lede": "웹의 출발점(논문과 논문을 잇는 하이퍼링크)에서 시작해 HTTP 요청·응답이 어떤 텍스트로 오가는지 읽고, 메서드와 응답 코드의 뜻을 정리한다. 리소스가 정적인 파일에서 소유자가 있는 DB 레코드로 바뀌면서 REST API와 CRUD 매핑이 필요해진 이유를 따라간다. 질의응답에서는 GET 조회의 권한 검사와 \"GET을 쓰지 말라\"는 시큐어 코딩 지침을 다룬다.",
+   "chars": 33609,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "리소스, 호스트, 프로토콜",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "웹의 창시자와 하이퍼링크",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "HTTP 1.0 기본 구조",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "HTTP 요청 헤더 읽기",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "응답 헤더, 파싱과 렌더링",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "HTTP 메서드",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "응답 코드와 Mixed Content",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "REST: 리소스가 DB 레코드가 되다",
+     "kind": "body"
+    },
+    {
+     "key": "9",
+     "num": "9",
+     "title": "CRUD 매핑과 컨트롤러",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "10",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "web-monolith",
+   "chapter": "web",
+   "title": "웹 서비스의 발전과 모놀리식 구조",
+   "layer": "l7",
+   "lectures": [
+    21
+   ],
+   "lede": "파일을 읽어 보여 주기만 하던 초기 웹이 접근 통제와 로그인을 위해 서버에 로직(CGI → WAS·JSP)을, 브라우저에 로직(JavaScript·애플릿·ActiveX)을 넣고, 상태를 기억하려고 DB와 쿠키를 들이면서 프런트·백엔드·DB 로직이 한 코드베이스에 묶인 모놀리식 웹이 된 과정을 따라간다. 클라이언트가 다양해지며 UI와 데이터를 나눈 모던 웹, 3티어·APM·앞단 보안 체계, 세션 공유 문제와 스케일 아웃까지 한 장의 그림으로 정리한다. 강사가 \"이 그림 하나를 외우면 웹 서버는 다 갔다\"고 한 강의다.",
+   "chars": 29837,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "모놀리식 = 통짜",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "모놀리식 웹의 정의와 SSR",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "초기 웹: 파일을 읽어 보여 준다",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "UI·데이터·제어 분리와 CSS",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "서버에 로직을 넣다: CGI",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "로그인과 상태, 기억",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "브라우저에 로직을 넣다",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "WAS와 자바, JVM",
+     "kind": "body"
+    },
+    {
+     "key": "9",
+     "num": "9",
+     "title": "서블릿, JSP, JDBC와 동적 문서",
+     "kind": "body"
+    },
+    {
+     "key": "10",
+     "num": "10",
+     "title": "프레임워크와 MVC",
+     "kind": "body"
+    },
+    {
+     "key": "11",
+     "num": "11",
+     "title": "모던 웹: UI와 데이터를 나누다",
+     "kind": "body"
+    },
+    {
+     "key": "12",
+     "num": "12",
+     "title": "3티어와 APM",
+     "kind": "body"
+    },
+    {
+     "key": "13",
+     "num": "13",
+     "title": "앞단 보안 체계와 입력 공격",
+     "kind": "body"
+    },
+    {
+     "key": "14",
+     "num": "14",
+     "title": "세션 공유와 모놀리식의 한계",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "15",
      "title": "질의응답",
      "kind": "qa"
     }
