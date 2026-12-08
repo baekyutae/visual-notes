@@ -18,6 +18,10 @@ concepts:
   net.connection-illusion: 연결 판단과 현실의 차이, heartbeat
   net.tcp-failure: 유실·재전송, SACK, Zero window
   net.tcp-io: TCP 송수신 버퍼, send/recv
+  net.url-dns: URL·URI, 도메인 트리, 캐시 DNS와 재귀 질의, A·CNAME 레코드
+  net.dns-cache: DNS 캐싱 지점, hosts 파일, Route 53과 위임, Presigned URL
+  net.http-rest: HTTP 요청·응답 구조, 메서드, 응답 코드, REST와 CRUD
+  net.web-monolith: 웹 서비스 발전사, CGI·WAS·MVC, 3티어, 모놀리식의 한계
   biblio.overview: Biblio 컴포넌트 구성, 저장소, 통신 방식, 설계 원칙
   biblio.auth: JWT·쿠키·CSRF 인증, 서비스 간 인증, 소유권 검증
   biblio.video-ingest: 영상 등록, 작업 단위 파이프라인(정규화·STT·조립·보강·임베딩)

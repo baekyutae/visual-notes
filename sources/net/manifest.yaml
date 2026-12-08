@@ -1,5 +1,5 @@
 # 수집한 원본 노트. 출처: 사용자가 정리한 null null network 강의 노트(로컬 노트정리 폴더)
-collectedAt: 2026-12-06
+collectedAt: 2026-12-08
 public: true
 items:
   - file: 1강 과정소개 및 사전지식 점검.html
@@ -70,3 +70,19 @@ items:
     lesson: tcp-io
     lecture: 17
     modified: 2026-12-03
+  - file: 18강 URL, URI와 DNS.html
+    lesson: url-dns
+    lecture: 18
+    modified: 2026-12-06
+  - file: 19강 DNS 캐싱과 AWS Route 53 설정.html
+    lesson: dns-cache
+    lecture: 19
+    modified: 2026-12-07
+  - file: 20강 HTTP와 REST API.html
+    lesson: http-rest
+    lecture: 20
+    modified: 2026-12-07
+  - file: 21강 웹 서비스 시스템의 발전 역사와 모놀리식 웹 서비스 구조.html
+    lesson: web-monolith
+    lecture: 21
+    modified: 2026-12-07

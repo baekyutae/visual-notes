@@ -54,6 +54,9 @@ for (const lesson of track.lessons) {
   });
 
   const main = parts[parts.length - 1];
+  // 다시 수집해도 처음 만든 날짜는 유지한다.
+  const outFile = path.join(OUT_DIR, `${lesson.slug}.json`);
+  const prevCreated = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, "utf8")).createdAt : undefined;
   const sections = parts.flatMap((p) => p.sections);
   const out = {
     slug: lesson.slug,
@@ -69,7 +72,7 @@ for (const lesson of track.lessons) {
       files: parts.map((p) => p.file),
     },
     public: true,
-    createdAt: new Date().toISOString().slice(0, 10),
+    createdAt: prevCreated ?? new Date().toISOString().slice(0, 10),
     kicker: main.kicker,
     noteTitle: main.title,
     lede: main.lede,
@@ -79,7 +82,7 @@ for (const lesson of track.lessons) {
     scripts: parts.flatMap((p) => p.scripts),
     chars: sections.reduce((s, x) => s + x.text.length, 0),
   };
-  fs.writeFileSync(path.join(OUT_DIR, `${lesson.slug}.json`), JSON.stringify(out, null, 1) + "\n");
+  fs.writeFileSync(outFile, JSON.stringify(out, null, 1) + "\n");
   index.push({
     slug: out.slug,
     chapter: out.chapter,
