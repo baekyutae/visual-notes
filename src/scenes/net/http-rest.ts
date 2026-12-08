@@ -1,7 +1,7 @@
 // 20강 HTTP와 REST API — 절마다 장면, 장면마다 단계.
 // 단계 하나 = 변화 하나. 같은 배역은 같은 id와 좌표를 유지하고 상태만 바꾼다.
 import type { Entity, LessonScenes, SceneDef, Step, Tile, Tone } from "../types";
-import { above, box, db, host, server, shelf, tag, wire } from "../kit";
+import { above, box, db, host, server, shelf, tag, wire, type Opt } from "../kit";
 
 const t = (label: string, value: string, tone?: Tone): Tile => ({ label, value, tone });
 
@@ -10,7 +10,6 @@ const AT_B: [number, number] = [0, 4];
 const AT_W: [number, number] = [4.6, 4];
 const AT_D: [number, number] = [9.2, 4];
 
-type Opt = Parameters<typeof host>[3];
 const browser = (label = "브라우저", o: Opt = {}) => host("browser", AT_B, label, { labelPos: "front", ...o });
 const web = (label = "웹 서버", o: Opt = {}) => server("web", AT_W, label, { tone: "l7", labelPos: "front", ...o });
 const store = (o: Opt = {}) => db("db", AT_D, "DB", { labelPos: "front", ...o });
@@ -231,7 +230,11 @@ const scene5: SceneDef = {
     const ok = String(code) !== "404";
     const B = browser();
     const W = web();
-    const resp = (tones: Tone[], first = "HTTP/1.1 200 OK", firstTone: Tone = "res") =>
+    // 고른 응답 코드는 모든 단계의 첫 줄과 타일에 그대로 남는다.
+    const codeText = ok ? "200 OK" : "404 Not Found";
+    const codeTone: Tone = ok ? "res" : "bad";
+    const codeTile = t("응답 코드", codeText, codeTone);
+    const resp = (tones: Tone[], first = `HTTP/1.1 ${codeText}`, firstTone: Tone = codeTone) =>
       shelf(
         "resp",
         [0.2, 0.4],
@@ -254,18 +257,19 @@ const scene5: SceneDef = {
         focus: ["resp", "res"],
         entities: [
           B, W,
-          resp(["paper", "paper", "paper"], ok ? "HTTP/1.1 200 OK" : "HTTP/1.1 404 Not Found", ok ? "res" : "bad"),
-          wire("res", W, B, ok ? "res" : "bad", ok ? "200 OK" : "404 Not Found"),
+          resp(["paper", "paper", "paper"]),
+          wire("res", W, B, codeTone, codeText),
         ],
-        tiles: [t("응답 코드", ok ? "200 OK" : "404 Not Found", ok ? "res" : "bad")],
+        tiles: [codeTile],
       },
       {
         title: "응답 헤더",
         body: "응답 헤더에는 gzip으로 압축했으니 풀어서 보라는 Content-Encoding, 쿠키를 세팅해 주겠다는 Set-Cookie 같은 내용이 나온다. 그다음에 데이터가 나온다.",
         changed: [["+", "헤더 줄: Content-Encoding · Set-Cookie"]],
         focus: ["resp"],
+        controls: ["code"],
         entities: [B, W, resp(["l7", "paper", "paper"])],
-        tiles: [t("응답 코드", "200 OK", "res"), t("헤더 내용", "Content-Encoding · Set-Cookie")],
+        tiles: [codeTile, t("헤더 내용", "Content-Encoding · Set-Cookie")],
       },
       {
         title: "헤더의 끝",
@@ -273,16 +277,20 @@ const scene5: SceneDef = {
         key: "\\r\\n이 두 번 연속 나오면 헤더가 끝나고 본문이 시작된다.",
         changed: [["+", "\\r\\n \\r\\n 표지"]],
         focus: ["resp"],
+        controls: ["code"],
         entities: [B, W, resp(["l7", "warn", "paper"])],
-        tiles: [t("헤더 끝 표지", "\\r\\n 두 번 (0D 0A 0D 0A)", "warn")],
+        tiles: [codeTile, t("헤더 끝 표지", "\\r\\n 두 번 (0D 0A 0D 0A)", "warn")],
       },
       {
         title: "렌더링",
-        body: "브라우저는 헤더나 태그를 표시하지 않고, 파서가 태그와 텍스트를 분리해 콘텐츠만 뽑는다. 렌더러가 Example Page는 탭 제목에, Hello, World!는 큰 제목에 배치한다.",
+        body: ok
+          ? "브라우저는 헤더나 태그를 표시하지 않고, 파서가 태그와 텍스트를 분리해 콘텐츠만 뽑는다. 렌더러가 Example Page는 탭 제목에, Hello, World!는 큰 제목에 배치한다."
+          : "404 응답에도 본문(오류 안내 페이지)이 올 수 있고, 같은 방식으로 파서가 태그와 텍스트를 분리해 그린다(보충). 헤더나 태그는 화면에 나오지 않는다.",
         changed: [["+", "파싱 → 렌더링"]],
         focus: ["resp", "browser"],
-        entities: [B, W, resp(["l7", "warn", "l4"]), tag("render", above(B, 1.0), "탭 제목 · 큰 제목 · 문단", "l7")],
-        tiles: [t("처리", "파싱 → 렌더링", "l7"), t("화면에 나오는 것", "콘텐츠 텍스트만")],
+        controls: ["code"],
+        entities: [B, W, resp(["l7", "warn", "l4"]), tag("render", above(B, 1.0), ok ? "탭 제목 · 큰 제목 · 문단" : "오류 안내 페이지 (보충)", ok ? "l7" : "bad")],
+        tiles: [codeTile, t("처리", "파싱 → 렌더링", "l7"), t("화면에 나오는 것", "콘텐츠 텍스트만")],
       },
     ];
   },
@@ -320,7 +328,7 @@ const scene6: SceneDef = {
 
     let body: string;
     let flows: Entity[];
-    let server = W;
+    let webNode = W;
     let tiles: Tile[];
     if (kind === "read") {
       body = m === "GET"
@@ -335,12 +343,12 @@ const scene6: SceneDef = {
     } else if (isAdmin) {
       body = `${m}는 ${WRITE_NAME[m]} 요청이다. 관리자는 쓰기가 허용되어 리소스가 바뀐다.`;
       flows = [wire("q", B, W, "req", `${m} (쓰기)`)];
-      server = web("웹 서버", { sub: "리소스 변경됨" });
+      webNode = web("웹 서버", { sub: "리소스 변경됨" });
       tiles = [t("메서드", m, "req"), t("요청 종류", "쓰기 (W)", "req"), t("결과", "허용", "l4")];
     } else {
       body = `일반 사용자가 ${m}로 정적 파일을 바꾸려 하면 해킹이다. 네이버 메인 페이지를 접속자가 마음대로 고치면 난리가 나므로 쓰기 메서드는 일반적이지 않다.`;
       flows = [wire("q", B, W, "bad", `${m} 쓰기 시도`, { fail: true }), tag("hack", above(W, 1.1), "해킹", "bad")];
-      server = web("웹 서버", { sub: "리소스 (정적 파일)", emphasis: "alert" });
+      webNode = web("웹 서버", { sub: "리소스 (정적 파일)", emphasis: "alert" });
       tiles = [t("메서드", m, "bad"), t("요청 종류", "쓰기 (W)", "req"), t("결과", "차단 (해킹 시도)", "bad")];
     }
     return [
@@ -359,7 +367,7 @@ const scene6: SceneDef = {
         changed: [["~", `${m} · ${isAdmin ? "관리자" : "일반 사용자"}`]],
         controls: ["method", "who"],
         focus: ["methods", "browser", "web"],
-        entities: [B, server, methods(m, kind === "write" && !isAdmin ? "bad" : undefined), ...flows],
+        entities: [B, webNode, methods(m, kind === "write" && !isAdmin ? "bad" : undefined), ...flows],
         tiles,
       },
       {
@@ -509,7 +517,7 @@ const scene8: SceneDef = {
         focus: ["rec", "q"],
         entities: [
           B, W("REST API"), D,
-          recs(own ? (own ? "res" : "paper") : "paper", own ? "paper" : "bad"),
+          recs(own ? "res" : "paper", own ? "paper" : "bad"),
           wire("q", W(""), D, own ? "req" : "bad", own ? (isRead ? "읽기" : "쓰기") : `남의 레코드 ${isRead ? "읽기" : "쓰기"}`, { fail: !own }),
         ],
         tiles: [t("대상 레코드", own ? "영희 (내 것)" : "길동 (남의 것)"), t("동작", isRead ? "읽기" : "쓰기"), t("결과", own ? "허용" : "차단", own ? "l4" : "bad")],

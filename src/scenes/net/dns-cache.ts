@@ -1,10 +1,8 @@
 // 19강 DNS 캐싱과 AWS Route 53 설정 — 절마다 장면, 장면마다 단계.
 // 단계 하나 = 변화 하나. 같은 배역은 같은 id와 좌표를 쓰고 상태는 tone·emphasis로만 바꾼다.
 import type { Block, LessonScenes, P3, SceneDef, Step } from "../types";
-import { above, box, flow, host, pipe, proc, router, server, shelf, store, tag, topOf, uv, wire, attacker, go } from "../kit";
+import { above, box, flow, host, mod, type Opt, pipe, proc, router, server, shelf, store, tag, topOf, uv, wire, attacker, go } from "../kit";
 
-type Opt = Partial<Omit<Block, "kind" | "id" | "at">>;
-const mod = (b: Block, o: Opt): Block => ({ ...b, ...o });
 
 /** 블록 윗면을 차례로 잇는 경로 (사이 블록 위로 넘어간다) */
 const hop = (bs: Block[], lift = 0.9): P3[] => {
@@ -118,7 +116,9 @@ const scene2: SceneDef = {
   ],
   defaults: { cache: "os" },
   steps: ({ cache }) => {
-    const hit = Math.max(0, LAYERS.indexOf(String(cache) as (typeof LAYERS)[number]));
+    // "없음"은 어느 캐시에도 답이 없어 권한 있는 DNS(4)까지 가는 경우다.
+    const idx = LAYERS.indexOf(String(cache) as (typeof LAYERS)[number]);
+    const hit = idx < 0 ? 4 : idx;
     const stale = hit < 4;
     const nodes = (state: "ask" | "flush"): Block[] =>
       B_ALL.map((b, i) => {
@@ -245,7 +245,7 @@ const scene3: SceneDef = {
         controls: ["name", "hosts"],
         focus: local ? ["os", "app", "to-app"] : ["os", "dns", "to-dns"],
         entities: [
-          C_BR, C_OS, C_DNS, C_APP, hostsShelf(viaHosts),
+          C_BR, C_OS, C_DNS, C_APP, hostsShelf(hosts === "on"),
           wire("q", C_BR, C_OS, "req", "이름 조회"),
           local ? wire("to-app", C_OS, C_APP, "res", "127.0.0.1") : wire("to-dns", C_OS, C_DNS, "req", "DNS 질의"),
         ],
@@ -262,7 +262,7 @@ const scene3: SceneDef = {
         changed: [["~", "변환 주체: 운영체제 DNS Client (확인 필요)"]],
         focus: ["os", "app", "to-app"],
         entities: [
-          C_BR, C_OS, mod(C_DNS, { emphasis: "dim" }), C_APP, hostsShelf(false),
+          C_BR, C_OS, mod(C_DNS, { emphasis: "dim" }), C_APP, hostsShelf(hosts === "on"),
           wire("q", C_BR, C_OS, "req", "localhost:3000"),
           wire("to-app", C_OS, C_APP, "res", "127.0.0.1:3000"),
         ],

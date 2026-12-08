@@ -2,7 +2,7 @@
 // 레슨 하나 = 세계 하나: 브라우저 · 웹 서버 · WAS · DB를 P에 고정 좌표로 두고, 절마다 필요한 배역만 꺼낸다.
 // tone: l7 웹 서버·WAS·프로세스, req 요청, res 응답, bad 공격·실패, warn 주의, l3 IPS(네트워크 장비).
 import type { Block, Entity, LessonScenes, SceneDef, Tile, Tone } from "../types";
-import { above, box, db, host, pipe, proc, server, shelf, tag, uv, wire } from "../kit";
+import { above, box, db, host, pipe, proc, server, shelf, tag, uv, wire, type Opt } from "../kit";
 
 // =========================================================================== WORLD
 const P = {
@@ -12,11 +12,10 @@ const P = {
   db: uv(10, 0),
 };
 
-type O = Partial<Omit<Block, "kind" | "id" | "at">>;
-const br = (o: O = {}): Block => host("br", P.br, "브라우저", { labelPos: "front", ...o });
-const web = (o: O = {}): Block => server("web", P.web, "웹 서버", { tone: "l7", ...o });
-const was = (o: O = {}): Block => server("was", P.was, "WAS", { tone: "l7", size: [1.8, 1.8, 2.6], ...o });
-const dbb = (o: O = {}): Block => db("db", P.db, "DB", { labelPos: "front", ...o });
+const br = (o: Opt = {}): Block => host("br", P.br, "브라우저", { labelPos: "front", ...o });
+const web = (o: Opt = {}): Block => server("web", P.web, "웹 서버", { tone: "l7", ...o });
+const was = (o: Opt = {}): Block => server("was", P.was, "WAS", { tone: "l7", size: [1.8, 1.8, 2.6], ...o });
+const dbb = (o: Opt = {}): Block => db("db", P.db, "DB", { labelPos: "front", ...o });
 
 const t = (label: string, value: string, tone?: Tone): Tile => ({ label, value, tone });
 
@@ -211,7 +210,7 @@ const scene5: SceneDef = {
   badge: "개념",
   steps: () => {
     const b = br();
-    const cgi = (o: O = {}) => proc("cgi", P.was, "CGI", { sub: "C·C++ 플러그인", ...o });
+    const cgi = (o: Opt = {}) => proc("cgi", P.was, "CGI", { sub: "C·C++ 플러그인", ...o });
     return [
       {
         title: "전달자 서버",
@@ -373,7 +372,7 @@ const scene8: SceneDef = {
   badge: "과정",
   steps: () => {
     const w = web();
-    const cgi = (o: O = {}) => proc("cgi", P.was, "CGI", { sub: "네이티브 코드", ...o });
+    const cgi = (o: Opt = {}) => proc("cgi", P.was, "CGI", { sub: "네이티브 코드", ...o });
     const jvm = proc("jvm", uv(5, 5), "JVM", { sub: "유저 모드 프로세스", labelPos: "front" });
     const os = box("os", P.db, [1.8, 1.8, 0.9], "neutral", "OS", { sub: "하드웨어 + 운영체제", labelPos: "front" });
     return [
@@ -508,9 +507,9 @@ const scene10: SceneDef = {
   badge: "개념",
   steps: () => {
     const b = br({ label: "브라우저" });
-    const ctl = (o: O = {}) => server("ctl", uv(0, 0), "컨트롤러", { tone: "l7", sub: "URI 분류·호출", ...o });
-    const view = (o: O = {}) => box("view", uv(5, -5), [1.8, 1.8, 1.2], "l7", "뷰 (View)", { sub: "JSP 같은 화면", labelPos: "front", ...o });
-    const model = (o: O = {}) => box("model", uv(5, 5), [1.8, 1.8, 1.2], "l7", "모델 (Model)", { sub: "데이터", labelPos: "front", ...o });
+    const ctl = (o: Opt = {}) => server("ctl", uv(0, 0), "컨트롤러", { tone: "l7", sub: "URI 분류·호출", ...o });
+    const view = (o: Opt = {}) => box("view", uv(5, -5), [1.8, 1.8, 1.2], "l7", "뷰 (View)", { sub: "JSP 같은 화면", labelPos: "front", ...o });
+    const model = (o: Opt = {}) => box("model", uv(5, 5), [1.8, 1.8, 1.2], "l7", "모델 (Model)", { sub: "데이터", labelPos: "front", ...o });
     const d = db("db", uv(10, 5), "DB", { labelPos: "front" });
     return [
       {
@@ -695,10 +694,10 @@ const scene12: SceneDef = {
 };
 
 // =========================================================================== 13절 앞단 보안과 입력 공격
-const ATK: Record<string, { label: string; text: string }> = {
-  os: { label: "rm -rf …", text: "OS 명령 주입: 입력의 운영체제 명령이 실행된다" },
-  xss: { label: "<script>…", text: "XSS: 게시물에 넣은 스크립트가 다른 사용자 브라우저에서 실행된다" },
-  csrf: { label: "위조된 입력", text: "CSRF: 위조된 입력이 정상 요청처럼 들어온다" },
+const ATK: Record<string, { name: string; label: string; text: string }> = {
+  os: { name: "OS 명령 주입", label: "rm -rf …", text: "OS 명령 주입: 입력의 운영체제 명령이 실행된다" },
+  xss: { name: "XSS", label: "<script>…", text: "XSS: 게시물에 넣은 스크립트가 다른 사용자 브라우저에서 실행된다" },
+  csrf: { name: "CSRF", label: "위조된 입력", text: "CSRF: 위조된 입력이 정상 요청처럼 들어온다" },
 };
 
 const scene13: SceneDef = {
@@ -708,11 +707,7 @@ const scene13: SceneDef = {
       kind: "toggle",
       id: "atk",
       label: "입력 공격 유형",
-      options: [
-        { value: "os", label: "OS 명령 주입" },
-        { value: "xss", label: "XSS" },
-        { value: "csrf", label: "CSRF" },
-      ],
+      options: Object.entries(ATK).map(([value, a]) => ({ value, label: a.name })),
     },
     {
       kind: "toggle",
@@ -729,9 +724,9 @@ const scene13: SceneDef = {
     const a = ATK[String(p.atk)] ?? ATK.os;
     const guard = p.waf !== "off";
     const c = host("cl", uv(-10, 0), "클라이언트", { labelPos: "front" });
-    const ips = (o: O = {}) => box("ips", uv(-5, 0), [1.6, 1.6, 1.4], "l3", "IPS", { icon: "firewall", sub: "인라인", labelPos: "front", ...o });
-    const waf = (o: O = {}) => box("waf", uv(0, 0), [1.8, 1.8, 1.6], "l7", "SSL 종료 + WAF", { icon: "firewall", labelPos: "front", ...o });
-    const srv = (o: O = {}) => server("srv", uv(5, 0), "웹 서버 · WAS", { tone: "l7", ...o });
+    const ips = (o: Opt = {}) => box("ips", uv(-5, 0), [1.6, 1.6, 1.4], "l3", "IPS", { icon: "firewall", sub: "인라인", labelPos: "front", ...o });
+    const waf = (o: Opt = {}) => box("waf", uv(0, 0), [1.8, 1.8, 1.6], "l7", "SSL 종료 + WAF", { icon: "firewall", labelPos: "front", ...o });
+    const srv = (o: Opt = {}) => server("srv", uv(5, 0), "웹 서버 · WAS", { tone: "l7", ...o });
     return [
       {
         title: "첫 방어선 IPS",
@@ -761,7 +756,7 @@ const scene13: SceneDef = {
           ? [c, ips(), waf({ emphasis: "alert" }), srv(), wire("atk", ips(), waf(), "bad", a.label, { fail: true })]
           : [c, ips(), waf({ emphasis: "dim" }), srv({ emphasis: "alert" }), wire("atk", waf(), srv(), "bad", a.label), tag("t-bad", above(srv(), 1.0), "공격 입력이 도달", "bad")],
         tiles: [
-          t("입력 유형", String(p.atk) === "os" ? "OS 명령 주입" : String(p.atk) === "xss" ? "XSS" : "CSRF", "bad"),
+          t("입력 유형", a.name, "bad"),
           t("공격 결과", guard ? "WAF가 차단" : "서버까지 도달", guard ? "res" : "bad"),
         ],
       },
@@ -798,10 +793,10 @@ const scene14: SceneDef = {
     const share = p.share === "shared";
     const c = br({ label: "브라우저" });
     const wasAt = [uv(5, -5), uv(5, 0), uv(5, 5)];
-    const mkWas = (i: number, o: O = {}): Block =>
+    const mkWas = (i: number, o: Opt = {}): Block =>
       server(`was${i + 1}`, wasAt[i], `WAS ${i + 1}`, { tone: "l7", size: [1.8, 1.8, 2.2], labelPos: i === 2 ? "front" : "top", ...o });
     const keep = (i: number) => (share || i === 0 ? { meter: { value: 1, max: 1, label: share ? "공유 세션" : "세션 객체", tone: "res" as const } } : {});
-    const all = (extra: (i: number) => O = () => ({})) => Array.from({ length: n }, (_, i) => mkWas(i, { ...keep(i), ...extra(i) }));
+    const all = (extra: (i: number) => Opt = () => ({})) => Array.from({ length: n }, (_, i) => mkWas(i, { ...keep(i), ...extra(i) }));
     const lost = n > 1 && !share;
     return [
       {
@@ -856,10 +851,10 @@ const sceneQa: SceneDef = {
   badge: "문답",
   steps: () => {
     const b = host("br", uv(-10, 0), "브라우저", { labelPos: "front" });
-    const waf = (o: O = {}) => box("waf", uv(-5, 0), [1.8, 1.8, 1.6], "l7", "WAF", { icon: "firewall", labelPos: "front", ...o });
-    const a = (o: O = {}) => server("was", uv(0, 0), "WAS", { tone: "l7", size: [1.8, 1.8, 2.6], ...o });
+    const waf = (o: Opt = {}) => box("waf", uv(-5, 0), [1.8, 1.8, 1.6], "l7", "WAF", { icon: "firewall", labelPos: "front", ...o });
+    const a = (o: Opt = {}) => server("was", uv(0, 0), "WAS", { tone: "l7", size: [1.8, 1.8, 2.6], ...o });
     const d = db("db", uv(5, 0), "DB", { labelPos: "front" });
-    const base = (o: { was?: O; waf?: O } = {}): Entity[] => [b, waf(o.waf), a(o.was), d];
+    const base = (o: { was?: Opt; waf?: Opt } = {}): Entity[] => [b, waf(o.waf), a(o.was), d];
     return [
       {
         title: "모놀리식의 범위",

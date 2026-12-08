@@ -87,7 +87,8 @@ for (const { file, lesson } of lessons) {
       else if (!fs.existsSync(path.join(ROOT, "public", m[1]))) fail(where, `이미지 파일이 없다 ${m[1]}`);
     }
     // 서명 주소는 실제 값이 붙은 경우만 잡는다. 서명 URL을 설명하는 본문·실습의 파라미터 이름은 허용한다.
-    if (/작업자료|\.stt-work|Signature=[\w~%-]{20,}|Key-Pair-Id=[A-Z0-9]{8,}/.test(html))
+    // 서명 값은 base64(+, /, =)나 URL 인코딩(%)이 섞일 수 있다.
+    if (/작업자료|\.stt-work|(?:Signature|Policy)=[\w~%+/=-]{20,}|Key-Pair-Id=[A-Z0-9]{8,}/.test(html))
       fail(where, "작업 파일 경로나 서명 주소가 남아 있다");
     if (/id="stt"|대본 오인식 표|<h2>대본 오인식/.test(html)) fail(where, "대본 오인식 표가 남아 있다");
     // 용어 표기 (경고만)

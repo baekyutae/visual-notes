@@ -364,7 +364,7 @@ const scene6: SceneDef = {
         body: "2003년 1월 25일 웜 바이러스 때문에 KT DNS가 다운됐다. 이것을 1.25 인터넷 대란이라고 한다.",
         changed: [["+", "웜 바이러스"], ["~", "캐시 DNS: 과부하"]],
         focus: ["worm", "cache"],
-        entities: [pc, cache({ emphasis: "alert" }), worm, wire("attack", worm as never, cache(), "bad", "공격")],
+        entities: [pc, cache({ emphasis: "alert" }), worm, wire("attack", worm, cache(), "bad", "공격")],
         tiles: [{ label: "발생일", value: "2003년 1월 25일", tone: "bad" }, { label: "원인", value: "웜 바이러스" }],
       },
       {
@@ -428,18 +428,24 @@ const scene7: SceneDef = {
     const hit = again && el < TTL_H;
     const expired = again && !hit;
     const pc = host("pc", [0, 4], "내 PC", { sub: "2.2.2.2" });
-    const cacheDns = (stored: boolean, note?: string) =>
-      db("cache", [4, 4], "캐시 DNS (KT)", {
-        sub: "168.126.63.1",
-        meter: { value: stored ? 1 : 0, max: 1, label: note ?? (stored ? "저장됨" : "비어 있음"), tone: stored ? (expired ? "warn" : "l4") : "neutral" },
-      });
+    // 캐시 DNS의 저장 상태: 비어 있음 · 유효기간 지남 · 저장됨(유효)
+    type CacheState = "empty" | "expired" | "fresh";
+    const METER: Record<CacheState, { value: number; label: string; tone: Tone }> = {
+      empty: { value: 0, label: "비어 있음", tone: "neutral" },
+      expired: { value: 1, label: "유효기간 지남", tone: "warn" },
+      fresh: { value: 1, label: "저장됨", tone: "l4" },
+    };
+    const cacheDns = (st: CacheState = "empty") =>
+      db("cache", [4, 4], "캐시 DNS (KT)", { sub: "168.126.63.1", meter: { max: 1, ...METER[st] } });
+    const before: CacheState = hit ? "fresh" : expired ? "expired" : "empty";
+    const ctl = again ? ["cache", "elapsed"] : ["cache"];
     const root = db("root", [4, 8], "루트 DNS", { labelPos: "front", sub: "이름 13개" });
     const tld = db("tld", [8, 4], ".com DNS", { labelPos: "front", sub: "서버 N대" });
     const auth = db("auth", [4, 0], "naver.com DNS");
     const queries = (n: number) => ({ label: "바깥 질의", value: `${n}회`, tone: (n ? "req" : "neutral") as Tone });
     const state = hit ? `저장됨 (남은 ${TTL_H - el}시간)` : expired ? "유효기간 지남" : "비어 있음";
     const stateTile = { label: "캐시 상태", value: state, tone: (hit ? "l4" : expired ? "warn" : "neutral") as Tone };
-    const askFlow = wire("ask", pc, cacheDns(false), "req", "www.naver.com?");
+    const askFlow = wire("ask", pc, cacheDns(), "req", "www.naver.com?");
     const head: Step = {
       title: "질의·캐시 확인",
       body: hit
@@ -448,9 +454,9 @@ const scene7: SceneDef = {
           ? `저장된 답의 유효기간(예시 1일)이 지났다. 캐시 DNS는 처음 묻는 것처럼 루트부터 다시 묻는다.`
           : "PC가 캐시 DNS에 www.naver.com의 IP를 묻는다. 캐시 DNS에 naver.com 정보가 전혀 없어서 바깥에 물어야 한다.",
       changed: [["+", "PC → 캐시 DNS 질의"]],
-      controls: ["cache", "elapsed"],
+      controls: ctl,
       focus: ["pc", "cache"],
-      entities: [pc, cacheDns(again, hit ? undefined : expired ? "유효기간 지남" : undefined), root, tld, auth, askFlow],
+      entities: [pc, cacheDns(before), root, tld, auth, askFlow],
       tiles: [queries(0), stateTile],
     };
     if (hit) {
@@ -461,26 +467,26 @@ const scene7: SceneDef = {
           body: "캐시 DNS가 저장해 둔 3.3.3.3을 바로 답한다. 루트·.com·naver.com DNS는 거치지 않으며, 그래서 캐싱 DNS라고 한다.",
           key: "유효기간 안에 같은 질문이 오면 바깥에 묻지 않고 즉시 답한다.",
           changed: [["+", "캐시 응답 3.3.3.3"]],
-          controls: ["cache", "elapsed"],
+          controls: ctl,
           focus: ["pc", "cache"],
-          entities: [pc, cacheDns(true), root, tld, auth, wire("res", cacheDns(true), pc, "res", "3.3.3.3 (가정)")],
+          entities: [pc, cacheDns("fresh"), root, tld, auth, wire("res", cacheDns(), pc, "res", "3.3.3.3 (가정)")],
           tiles: [queries(0), { label: "받은 IP", value: "3.3.3.3 (가정)", tone: "res" }],
         },
       ];
     }
-    const rest = (stored: boolean) => [pc, cacheDns(stored), root, tld, auth];
+    const rest = (st: CacheState) => [pc, cacheDns(st), root, tld, auth];
     return [
       { ...head, changed: [["+", "PC → 캐시 DNS 질의"]] },
       {
         title: "루트에 묻기",
         body: "캐시 DNS가 루트 DNS 13개 가운데 하나에 묻는다. 루트는 .com을 담당하는 DNS 서버의 주소 여러 개를 알려 준다.",
         changed: [["+", "캐시 DNS ↔ 루트 DNS"]],
-        controls: ["cache", "elapsed"],
+        controls: ctl,
         focus: ["cache", "root"],
         entities: [
-          ...rest(expired),
-          wire("q1", cacheDns(false), root, "req", "TLD는 .com", { lane: -1 }),
-          wire("a1", root, cacheDns(false), "res", ".com DNS 주소들", { lane: 1 }),
+          ...rest(before),
+          wire("q1", cacheDns(), root, "req", "TLD는 .com", { lane: -1 }),
+          wire("a1", root, cacheDns(), "res", ".com DNS 주소들", { lane: 1 }),
         ],
         tiles: [queries(1), stateTile],
       },
@@ -488,12 +494,12 @@ const scene7: SceneDef = {
         title: ".com에 묻기",
         body: "캐시 DNS가 .com DNS에게 naver.com을 담당하는 DNS 서버의 주소들을 소개받는다. 그중 하나를 골라 다음으로 간다.",
         changed: [["+", "캐시 DNS ↔ .com DNS"]],
-        controls: ["cache", "elapsed"],
+        controls: ctl,
         focus: ["cache", "tld"],
         entities: [
-          ...rest(expired),
-          wire("q2", cacheDns(false), tld, "req", "naver.com 담당은?", { lane: -1 }),
-          wire("a2", tld, cacheDns(false), "res", "naver.com DNS 주소들", { lane: 1 }),
+          ...rest(before),
+          wire("q2", cacheDns(), tld, "req", "naver.com 담당은?", { lane: -1 }),
+          wire("a2", tld, cacheDns(), "res", "naver.com DNS 주소들", { lane: 1 }),
         ],
         tiles: [queries(2), stateTile],
       },
@@ -501,12 +507,12 @@ const scene7: SceneDef = {
         title: "답과 저장",
         body: "naver.com DNS가 www의 IP 3.3.3.3과 유효기간을 돌려주고, 캐시 DNS는 이름–IP 쌍을 저장한다. 유효기간(예시 1일) 안에는 앞의 질의를 반복하지 않는다.",
         changed: [["+", "이름–IP 쌍 저장"]],
-        controls: ["cache", "elapsed"],
+        controls: ctl,
         focus: ["cache", "auth"],
         entities: [
-          ...rest(true),
-          wire("q3", cacheDns(false), auth, "req", "www 있나?", { lane: -1 }),
-          wire("a3", auth, cacheDns(false), "res", "3.3.3.3 + 1일", { lane: 1 }),
+          ...rest("fresh"),
+          wire("q3", cacheDns(), auth, "req", "www 있나?", { lane: -1 }),
+          wire("a3", auth, cacheDns(), "res", "3.3.3.3 + 1일", { lane: 1 }),
         ],
         tiles: [queries(3), { label: "캐시 상태", value: "저장됨 (1일)", tone: "l4" }, { label: "유효기간 (예시)", value: "1일" }],
       },
@@ -515,9 +521,9 @@ const scene7: SceneDef = {
         body: "캐시 DNS가 저장한 답 3.3.3.3을 PC에 돌려준다. PC는 이 IP로 서버에 접속한다.",
         key: "루트 → TLD → 해당 도메인 DNS 순으로 묻고, 답은 유효기간 동안 저장한다.",
         changed: [["+", "PC에 응답"]],
-        controls: ["cache", "elapsed"],
+        controls: ctl,
         focus: ["cache", "pc"],
-        entities: [...rest(true), wire("res", cacheDns(false), pc, "res", "3.3.3.3 (가정)")],
+        entities: [...rest("fresh"), wire("res", cacheDns(), pc, "res", "3.3.3.3 (가정)")],
         tiles: [queries(3), { label: "받은 IP", value: "3.3.3.3 (가정)", tone: "res" }, { label: "유효기간 (예시)", value: "1일" }],
       },
     ];
@@ -770,7 +776,7 @@ const scene11: SceneDef = {
         controls: ["dns"],
         focus: tampered ? ["cache", "fake", "pc"] : ["cache", "naver", "pc"],
         entities: tampered
-          ? [pc, cache({ emphasis: "alert" }), naver, fake(), wire("a", cache(), pc, "bad", "해커 서버 IP"), flow("go", arc(pc, fake() as never, 2.2), "warn", "직접 접속")]
+          ? [pc, cache({ emphasis: "alert" }), naver, fake(), wire("a", cache(), pc, "bad", "해커 서버 IP"), flow("go", arc(pc, fake(), 2.2), "warn", "직접 접속")]
           : [pc, cache(), naver, fake({ emphasis: "dim" }), wire("a", cache(), pc, "res", "3.3.3.3 (가정)"), flow("go", arc(pc, naver, 2.2), "req", "접속")],
         tiles: [
           { label: "주소창", value: "www.naver.com (그대로)" },
@@ -785,7 +791,7 @@ const scene11: SceneDef = {
         focus: ["admin", "fake"],
         entities: [
           pc, cache(), naver, fake(), admin,
-          wire("hack", fake() as never, admin, "bad", "PC 해킹", { lane: -1 }),
+          wire("hack", fake(), admin, "bad", "PC 해킹", { lane: -1 }),
           wire("cfg", admin, cache(), "warn", "바뀐 DNS 설정", { lane: 1 }),
         ],
         tiles: [

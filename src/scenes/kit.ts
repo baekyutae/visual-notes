@@ -1,7 +1,11 @@
 // 장면을 짧게 쓰기 위한 부품 함수. 부품 모양과 크기를 여기서 통일한다.
 import type { Block, Flow, Link, P2, P3, Shelf, Slot, Tag, Tone, Plate } from "./types";
 
-type Opt = Partial<Omit<Block, "kind" | "id" | "at">>;
+/** 블록 부품의 선택 항목 (크기·색·이름표·강조 등) */
+export type Opt = Partial<Omit<Block, "kind" | "id" | "at">>;
+
+/** 같은 배역의 상태만 바꾼 블록 (id·좌표는 그대로) */
+export const mod = (b: Block, o: Opt): Block => ({ ...b, ...o });
 
 export const host = (id: string, at: P2 | P3, label?: string, o: Opt = {}): Block => ({
   kind: "block", id, at, size: [1.8, 1.8, 1.2], tone: "paper", icon: "host", label, ...o,
