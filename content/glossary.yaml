@@ -22,6 +22,10 @@ concepts:
   net.dns-cache: DNS 캐싱 지점, hosts 파일, Route 53과 위임, Presigned URL
   net.http-rest: HTTP 요청·응답 구조, 메서드, 응답 코드, REST와 CRUD
   net.web-monolith: 웹 서비스 발전사, CGI·WAS·MVC, 3티어, 모놀리식의 한계
+  net.web-security: 입력 검증, 워터링 홀, 드라이브 바이 다운로드, SOP와 출처, XSS, CSRF, CORS, Preflight, CSRF 토큰·SameSite
+  net.monolith-scaling: 모놀리식 확장과 세션 공유, 웹 서버 여러 대와 웹 소켓 연결 수, 단일 서버 스케일 업
+  net.inline-outofpath: 장치 구조(Inline·Out of path·Proxy), Drop·Bypass, PPS, 미러링·TAP, NIDS, DPI
+  net.proxy: Proxy 구조(우회·보호와 감시·Reverse Proxy), 셀프 MITM, Virus wall·DLP·망 연계, WAF·ALB, SSL Termination, XFF
   biblio.overview: Biblio 컴포넌트 구성, 저장소, 통신 방식, 설계 원칙
   biblio.auth: JWT·쿠키·CSRF 인증, 서비스 간 인증, 소유권 검증
   biblio.video-ingest: 영상 등록, 작업 단위 파이프라인(정규화·STT·조립·보강·임베딩)
