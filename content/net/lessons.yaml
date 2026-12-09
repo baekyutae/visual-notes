@@ -16,6 +16,8 @@ chapters:
     title: 05 L7
   - id: web
     title: 06 웹 서비스 구조
+  - id: device
+    title: 07 네트워크 장치 구조
 lessons:
   - slug: basics
     chapter: basics
@@ -116,4 +118,14 @@ lessons:
     chapter: web
     title: 웹 서비스의 발전과 모놀리식 구조
     lectures: [21]
+    layer: l7
+  - slug: inline-outofpath
+    chapter: device
+    title: 장치 구조와 Inline·Out of path
+    lectures: [24]
+    layer: l3
+  - slug: proxy
+    chapter: device
+    title: Proxy 구조와 Reverse Proxy
+    lectures: [25]
     layer: l7

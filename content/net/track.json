@@ -26,6 +26,10 @@
   {
    "id": "web",
    "title": "06 웹 서비스 구조"
+  },
+  {
+   "id": "device",
+   "title": "07 네트워크 장치 구조"
   }
  ],
  "lessons": [
@@ -1731,6 +1735,146 @@
     {
      "key": "qa",
      "num": "15",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "inline-outofpath",
+   "chapter": "device",
+   "title": "장치 구조와 Inline·Out of path",
+   "layer": "l3",
+   "lectures": [
+    24
+   ],
+   "lede": "네트워크 장치는 다루는 데이터 단위(패킷 / 소켓 스트림)와 트래픽 경로에 놓이는 방식에 따라 Inline, Out of path, Proxy 세 가지로 나뉜다. 이번 강의는 그중 패킷을 다루는 두 구조를 다룬다. Inline은 경로 한가운데서 패킷을 Drop하거나 Bypass하고, Out of path는 경로 옆에서 복사본을 읽기만 한다. 이어서 TAP 스위치, DPI와 감청, Npcap·Wireshark를 정리하고, 끝에 방화벽 정책 질문에 답한다.",
+   "chars": 21811,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "장치 구조를 알아야 하는 이유",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "세 가지 장치 구조",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "Inline 장치의 안쪽: Read와 Write",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "대표적인 Inline 장치와 PPS",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "톨게이트와 과속 카메라",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "Out of path 구조와 미러링",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "TAP 스위치와 Tapping 포인트",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "DPI와 감청, 탐지 룰",
+     "kind": "body"
+    },
+    {
+     "key": "9",
+     "num": "9",
+     "title": "Npcap 센서와 Wireshark",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "10",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "proxy",
+   "chapter": "device",
+   "title": "Proxy 구조와 Reverse Proxy",
+   "layer": "l7",
+   "lectures": [
+    25
+   ],
+   "lede": "Proxy는 패킷이 아니라 소켓 스트림을 다루는 유저 모드 프로그램이다. 서버 역할과 클라이언트 역할을 함께 하며 TCP 연결 두 개를 이어 준다. 쓰임은 세 가지다. 막힌 곳을 돌아가는 우회, 조직 내부 PC를 지키고 들여다보는 보호와 감시(Virus wall·DLP·망 연계·근태 관리), 서버 앞에서 요청을 대신 받는 Reverse Proxy(WAF·ALB·Nginx)다. 각 쓰임의 주의점인 셀프 MITM, 로그의 클라이언트 IP와 XFF, SSL Termination을 함께 정리한다.",
+   "chars": 27236,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "Proxy는 소켓 스트림을 다루는 프로그램",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "우회 구조와 Proxy 서버의 안쪽",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "우회할 때 주의: 셀프 MITM",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "보호와 감시: 기업 내부 Proxy",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "Virus wall·DLP·망 연계·근태 관리",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "Reverse Proxy: 서버 앞에서 대신 받는다",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "Reverse Proxy의 역할과 XFF",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "세 가지 장치 구조 정리",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "9",
      "title": "질의응답",
      "kind": "qa"
     }

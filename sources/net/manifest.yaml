@@ -1,5 +1,5 @@
 # 수집한 원본 노트. 출처: 사용자가 정리한 null null network 강의 노트(로컬 노트정리 폴더)
-collectedAt: 2026-12-08
+collectedAt: 2026-12-09
 public: true
 items:
   - file: 1강 과정소개 및 사전지식 점검.html
@@ -86,3 +86,11 @@ items:
     lesson: web-monolith
     lecture: 21
     modified: 2026-12-07
+  - file: 24강 네트워크 장치 구조, Inline과 Out of path.html
+    lesson: inline-outofpath
+    lecture: 24
+    modified: 2026-12-09
+  - file: 25강 Proxy 구조, 우회와 보호·감시, Reverse Proxy.html
+    lesson: proxy
+    lecture: 25
+    modified: 2026-12-09

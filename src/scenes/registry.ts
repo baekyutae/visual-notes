@@ -19,6 +19,8 @@ import { urlDns } from "./net/url-dns";
 import { dnsCache } from "./net/dns-cache";
 import { httpRest } from "./net/http-rest";
 import { webMonolith } from "./net/web-monolith";
+import { inlineOutofpath } from "./net/inline-outofpath";
+import { proxy } from "./net/proxy";
 import { overview } from "./biblio/overview";
 import { auth } from "./biblio/auth";
 import { videoIngest } from "./biblio/video-ingest";
@@ -47,6 +49,8 @@ const registry: Record<string, LessonScenes> = {
   "net/dns-cache": dnsCache,
   "net/http-rest": httpRest,
   "net/web-monolith": webMonolith,
+  "net/inline-outofpath": inlineOutofpath,
+  "net/proxy": proxy,
   "biblio/overview": overview,
   "biblio/auth": auth,
   "biblio/video-ingest": videoIngest,
