@@ -86,6 +86,14 @@ items:
     lesson: web-monolith
     lecture: 21
     modified: 2026-12-07
+  - file: 22강 웹 보안, SOP, CSRF, CORS.html
+    lesson: web-security
+    lecture: 22
+    modified: 2026-12-08
+  - file: 23강 시작 전 질문 답변.html
+    lesson: monolith-scaling
+    lecture: 23
+    modified: 2026-12-08
   - file: 24강 네트워크 장치 구조, Inline과 Out of path.html
     lesson: inline-outofpath
     lecture: 24

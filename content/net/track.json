@@ -1741,6 +1741,140 @@
    ]
   },
   {
+   "slug": "web-security",
+   "chapter": "web",
+   "title": "웹 보안과 SOP·CSRF·CORS",
+   "layer": "l7",
+   "lectures": [
+    22
+   ],
+   "lede": "서버는 원격 입력을 무조건 검증해야 한다는 대원칙에서 출발해, 보안이 잘된 기업 대신 협력사·직원이 자주 가는 사이트를 노리는 워터링 홀 공격과 드라이브 바이 다운로드를 살펴본다. 브라우저가 출처(프로토콜 + 호스트 + 포트)가 다른 리소스를 제한하는 SOP, 로그인 쿠키를 악용해 요청을 위조하는 CSRF, 프런트와 API 서버의 출처가 갈라진 모던 웹에서 신뢰할 출처를 열어 주는 CORS를 차례로 정리하고, SOP가 \"응답 읽기\"만 막는다는 한계와 CSRF 토큰·SameSite 쿠키·Origin 검증을 조합한 대응까지 다룬다.",
+   "chars": 28796,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "웹 보안의 대원칙: 입력 검증",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "워터링 홀 공격",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "드라이브 바이 다운로드와 리소스",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "SOP: 브라우저 수준 보안 정책",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "출처 = 프로토콜 + 호스트 + 포트",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "크로스 사이트 스크립트(XSS)",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "CSRF: 로그인 상태를 악용한 요청 위조",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "브라우저 수준 방어: 응답 읽기 차단",
+     "kind": "body"
+    },
+    {
+     "key": "9",
+     "num": "9",
+     "title": "CORS: 신뢰할 출처를 추가한다",
+     "kind": "body"
+    },
+    {
+     "key": "10",
+     "num": "10",
+     "title": "API 서버의 CORS 설정",
+     "kind": "body"
+    },
+    {
+     "key": "11",
+     "num": "11",
+     "title": "SOP의 한계와 Preflight",
+     "kind": "body"
+    },
+    {
+     "key": "12",
+     "num": "12",
+     "title": "웹 보안은 비기능 요구사항",
+     "kind": "body"
+    },
+    {
+     "key": "13",
+     "num": "13",
+     "title": "CSRF 대응: 토큰과 조합",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "14",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "monolith-scaling",
+   "chapter": "web",
+   "title": "모놀리식 확장 질문 답변",
+   "layer": "l7",
+   "lectures": [
+    23
+   ],
+   "lede": "8장(네트워크 장치 구조)을 시작하기 전에 채팅 질문 세 개에 답한 12분짜리 영상이다. 모놀리식 웹을 늘릴 때 늘 문제가 되는 세션 객체 공유, 웹 서버를 여러 대 두는 또 다른 이유인 웹 소켓 연결 수(그리고 널널한 개발자가 알림을 폴링으로 처리하는 이유), 서버 한 대에 웹·WAS·DB를 다 올렸을 때 컨테이너 자원 배분과 스케일 업 말고는 방법이 적다는 이야기를 정리한다. 21강 14절(세션 공유와 모놀리식의 한계)의 연장이다.",
+   "chars": 10320,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "Q. 모놀리식 서비스는 어떻게 확장하나",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "Q. 웹 서버 4대·WAS 4대는 왜 그렇게 두나",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "Q. 서버 한 대에 웹·WAS·DB를 다 올렸다면 스케일 업이 현실적인가",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "4",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
    "slug": "inline-outofpath",
    "chapter": "device",
    "title": "장치 구조와 Inline·Out of path",
