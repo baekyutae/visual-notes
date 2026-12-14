@@ -315,7 +315,9 @@ body.vn-resizing-v { cursor: row-resize; user-select: none; }
   .vn-tiles { right: 5.6rem; top: .4rem; left: .4rem; gap: .25rem; }
   .vn-tile { display: flex; align-items: baseline; gap: .3rem; padding: .1rem .4rem; border-radius: 6px; box-shadow: 1.5px 1.5px 0 var(--shadow-ink); }
   .vn-tile span { font-size: .56rem; white-space: nowrap; }
-  .vn-tile b { font-size: .68rem; white-space: nowrap; }
+  /* 값이 길면 타일 안에서 줄을 바꿔 오른쪽 도구 버튼 밑으로 넘치지 않게 한다. */
+  .vn-tile { min-width: 0; max-width: 100%; }
+  .vn-tile b { font-size: .68rem; min-width: 0; overflow-wrap: anywhere; }
   .vn-stage-tools { top: .4rem; right: .4rem; }
   .vn-stage-tools .vn-tool:not(:first-child):not(.vn-fs) { display: none; }
   .vn-tool { height: 24px; padding: 0 .4rem; }
