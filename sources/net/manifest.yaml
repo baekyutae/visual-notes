@@ -1,5 +1,5 @@
 # 수집한 원본 노트. 출처: 사용자가 정리한 null null network 강의 노트(로컬 노트정리 폴더)
-collectedAt: 2026-12-09
+collectedAt: 2026-12-14
 public: true
 items:
   - file: 1강 과정소개 및 사전지식 점검.html
@@ -102,3 +102,27 @@ items:
     lesson: proxy
     lecture: 25
     modified: 2026-12-09
+  - file: 26강 NAT와 부하분산 소개.html
+    lesson: nat-lb
+    lecture: 26
+    modified: 2026-12-10
+  - file: 27강 Symmetric NAT와 포트 포워드.html
+    lesson: symmetric-nat
+    lecture: 27
+    modified: 2026-12-10
+  - file: 28강 AWS VPC와 Gateway endpoint.html
+    lesson: aws-vpc
+    lecture: 28
+    modified: 2026-12-11
+  - file: 29강 부하분산과 GSLB.html
+    lesson: gslb
+    lecture: 29
+    modified: 2026-12-13
+  - file: 30강 VPN 기술에 대한 이해 (IPSec, GtoG, GtoE, 망통합 및 재택근무).html
+    lesson: vpn
+    lecture: 30
+    modified: 2026-12-13
+  - file: 31강 NAC, NIDS, IPS 등 네트워크 보안 솔루션 소개.html
+    lesson: security-solutions
+    lecture: 31
+    modified: 2026-12-13

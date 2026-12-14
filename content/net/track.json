@@ -30,6 +30,14 @@
   {
    "id": "device",
    "title": "07 네트워크 장치 구조"
+  },
+  {
+   "id": "nat",
+   "title": "08 NAT와 부하분산"
+  },
+  {
+   "id": "security",
+   "title": "09 VPN과 보안 솔루션"
   }
  ],
  "lessons": [
@@ -2011,6 +2019,414 @@
      "num": "9",
      "title": "질의응답",
      "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "nat-lb",
+   "chapter": "nat",
+   "title": "NAT와 부하분산 소개",
+   "layer": "l4",
+   "lectures": [
+    26
+   ],
+   "lede": "지난 시간 질문(Stateful Inspection과 UTM)에 답한 뒤 9장 NAT와 부하분산을 시작한다. 부하분산, 특히 네트워크 로드 밸런싱은 NAT에 직접 기대므로 NAT부터 본다. 공유기는 IP 주소 공유기이고, 패킷의 주소와 포트를 바꿔(NAPT) 공인 IP 하나로 여러 호스트가 인터넷을 쓰게 한다. 그 작동 원리 덕분에 바깥에서 먼저 들어오는 Inbound 트래픽이 막혀 패킷 필터링 방화벽과 비슷한 보안성이 생긴다. Symmetric NAT의 세부 동작은 다음 수업이다.",
+   "chars": 14806,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "Stateful Inspection과 UTM, Inline 장비",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "9장 도입: 부하분산 전에 NAT",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "공유기 작동 원리: NAT와 NAPT",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "공유기 네트워크 구성 예",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "Cone NAT와 Symmetric NAT, 방화벽 룰",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "6",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "symmetric-nat",
+   "chapter": "nat",
+   "title": "Symmetric NAT와 포트 포워드",
+   "layer": "l4",
+   "lectures": [
+    27
+   ],
+   "lede": "Symmetric NAT는 나가는 패킷의 출발지 IP·포트를 공인 IP·새 포트로 바꾸고, 그 사실을 NAT table에 적어 둔다. 돌아오는 패킷은 리모트 IP·포트와 바꾼 포트로 NAT table을 찾아 원래 주소로 되돌린다. 찾지 못하면 버리므로 밖에서 먼저 들어오는 연결은 모두 막힌다. 이 막힘을 일부러 푸는 것이 포트 포워딩이고, 프로그램이 알아서 풀게 하는 것이 UPnP다. NAT table의 한 줄은 방화벽 룰과 같은 모양이라, 이 원리를 알면 방화벽 룰도 읽을 수 있다.",
+   "chars": 21959,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "공인 IP의 여러 이름과 사설 IP",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "#1·#2 최초 패킷과 헤더 변환",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "#3 NAT table과 연결이라는 착각",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "#4 NAT table로 Inbound 처리",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "여러 호스트는 구별할 수 없다",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "밖에서 먼저 오면 Drop",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "포트 포워딩 설정",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "가상화 환경의 NAT",
+     "kind": "body"
+    },
+    {
+     "key": "9",
+     "num": "9",
+     "title": "상대에게 알려 줄 IP는 공인 IP",
+     "kind": "body"
+    },
+    {
+     "key": "10",
+     "num": "10",
+     "title": "P2P와 UPnP",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "11",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "aws-vpc",
+   "chapter": "nat",
+   "title": "AWS VPC와 Gateway endpoint",
+   "layer": "l3",
+   "lectures": [
+    28
+   ],
+   "lede": "VPC는 AWS 안에 만든 사설 서버 네트워크다. EC2·RDS는 사설 IP만 갖고, 바깥과의 접점은 IGW(인터넷 게이트웨이)다. S3 같은 AWS 서비스는 VPC 바깥에 공인 IP로 있으므로, EC2가 S3에 갈 때 경로를 잘못 잡으면 NAT Gateway·인터넷 쪽으로 돌아 비용이 붙는다. Gateway Endpoint는 라우팅 테이블에 S3로 가는 경로 하나를 넣어 이 문제를 무료로 푼다. 끝에는 공인 IP 여러 개를 사설 호스트에 나눠 주는 NAT(N:M)를 다뤘다.",
+   "chars": 17260,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "VPC는 우리 집 서버 네트워크",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "서비스 구성 사례: 강사 플랫폼",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "IGW와 공인 IP 매핑",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "VPC Endpoint 두 가지",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "NAT Gateway를 따로 둘 때",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "ENI와 Traffic Mirroring",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "콘솔에서 Gateway Endpoint 만들기",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "공인 IP가 여러 개인 NAT",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "9",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "gslb",
+   "chapter": "nat",
+   "title": "부하분산과 GSLB",
+   "layer": "l4",
+   "lectures": [
+    29
+   ],
+   "lede": "부하(Load)를 패킷으로 보면 Inline 구조의 L4 부하분산(NLB)이 되고, 애플리케이션 요청으로 보면 Reverse Proxy 구조의 L7 부하분산(ALB)이 된다. L4 부하분산은 NAT를 서버 쪽에 뒤집어 적용해 공인 IP 하나 뒤에 서버 수백 대를 숨기고(Scale-out), Health check로 죽은 서버를 빼며, 로드 밸런서 자신도 Active-Standby로 이중화해 무정지 시스템을 만든다. 더 나아가 통신사 회선이나 전 세계 리전까지 분산할 때는 반드시 DNS와 CDN이 결합된 GSLB가 개입한다.",
+   "chars": 23841,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "부하의 기준과 단일 서버 한계",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "L4 부하분산과 Scale-out",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "LB 이중화·Health check·AWS NLB",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "통신사 망 장애와 ISP 다중화",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "ALB 무정지 시스템과 NLB + ALB 2단 구성",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "GSLB와 CDN 동기화",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "AWS Amplify와 서버리스 백엔드",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "8",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "vpn",
+   "chapter": "security",
+   "title": "VPN과 IPSec, 망통합·재택근무",
+   "layer": "l3",
+   "lectures": [
+    30
+   ],
+   "lede": "VPN은 값싼 인터넷 위에 소프트웨어로 LAN을 흉내 내는 기술이다. IPSec 터널 모드는 원본 패킷을 암호화하고 바깥에 IP 헤더를 하나 더 붙인다. 이 구조에서 MTU 문제, 재택근무, 우회·악용, 망통합까지 이어진다.",
+   "chars": 17858,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "보안 인프라 구조 복습",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "폐쇄망과 사설망",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "전용회선 대신 VPN, 망통합",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "IPSec 프로토콜 구성",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "터널링과 두 개의 IP 헤더",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "VPN GtoG",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "MTU와 단편화",
+     "kind": "body"
+    },
+    {
+     "key": "8",
+     "num": "8",
+     "title": "VPN GtoE와 재택근무",
+     "kind": "body"
+    },
+    {
+     "key": "9",
+     "num": "9",
+     "title": "우회와 VPN 악용",
+     "kind": "body"
+    },
+    {
+     "key": "10",
+     "num": "10",
+     "title": "SSL VPN",
+     "kind": "body"
+    },
+    {
+     "key": "11",
+     "num": "11",
+     "title": "망통합과 통합 감시",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "12",
+     "title": "질의응답",
+     "kind": "qa"
+    }
+   ]
+  },
+  {
+   "slug": "security-solutions",
+   "chapter": "security",
+   "title": "NAC·NIDS·IPS 등 네트워크 보안 솔루션",
+   "layer": "l7",
+   "lectures": [
+    31
+   ],
+   "lede": "보안 솔루션은 어느 계층을 보는지, 그리고 Inline·Out of path·Proxy 중 어떤 구조인지로 분류된다. 이 두 기준으로 NAC부터 UTM·SIEM까지 한 장의 지도에 놓고, 기업망 한 곳에 모두 배치해 본 뒤 과정을 마친다.",
+   "chars": 18013,
+   "sections": [
+    {
+     "key": "1",
+     "num": "1",
+     "title": "공유기 VPN의 악용",
+     "kind": "body"
+    },
+    {
+     "key": "2",
+     "num": "2",
+     "title": "보안 솔루션 종류와 구조",
+     "kind": "body"
+    },
+    {
+     "key": "3",
+     "num": "3",
+     "title": "처리율과 방화벽 성능",
+     "kind": "body"
+    },
+    {
+     "key": "4",
+     "num": "4",
+     "title": "Inline 동작과 방화벽 유형",
+     "kind": "body"
+    },
+    {
+     "key": "5",
+     "num": "5",
+     "title": "IPS·NIDS와 Snort 룰",
+     "kind": "body"
+    },
+    {
+     "key": "6",
+     "num": "6",
+     "title": "계층별 보안 솔루션 지도",
+     "kind": "body"
+    },
+    {
+     "key": "7",
+     "num": "7",
+     "title": "기업망 종합 구성",
+     "kind": "body"
+    },
+    {
+     "key": "qa",
+     "num": "8",
+     "title": "질의응답",
+     "kind": "qa"
+    },
+    {
+     "key": "9",
+     "num": "9",
+     "title": "수업 마무리",
+     "kind": "body"
     }
    ]
   }

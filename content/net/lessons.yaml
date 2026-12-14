@@ -18,6 +18,10 @@ chapters:
     title: 06 웹 서비스 구조
   - id: device
     title: 07 네트워크 장치 구조
+  - id: nat
+    title: 08 NAT와 부하분산
+  - id: security
+    title: 09 VPN과 보안 솔루션
 lessons:
   - slug: basics
     chapter: basics
@@ -138,4 +142,34 @@ lessons:
     chapter: device
     title: Proxy 구조와 Reverse Proxy
     lectures: [25]
+    layer: l7
+  - slug: nat-lb
+    chapter: nat
+    title: NAT와 부하분산 소개
+    lectures: [26]
+    layer: l4
+  - slug: symmetric-nat
+    chapter: nat
+    title: Symmetric NAT와 포트 포워드
+    lectures: [27]
+    layer: l4
+  - slug: aws-vpc
+    chapter: nat
+    title: AWS VPC와 Gateway endpoint
+    lectures: [28]
+    layer: l3
+  - slug: gslb
+    chapter: nat
+    title: 부하분산과 GSLB
+    lectures: [29]
+    layer: l4
+  - slug: vpn
+    chapter: security
+    title: VPN과 IPSec, 망통합·재택근무
+    lectures: [30]
+    layer: l3
+  - slug: security-solutions
+    chapter: security
+    title: NAC·NIDS·IPS 등 네트워크 보안 솔루션
+    lectures: [31]
     layer: l7
