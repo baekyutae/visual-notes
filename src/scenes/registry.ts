@@ -23,6 +23,12 @@ import { webSecurity } from "./net/web-security";
 import { monolithScaling } from "./net/monolith-scaling";
 import { inlineOutofpath } from "./net/inline-outofpath";
 import { proxy } from "./net/proxy";
+import { natLb } from "./net/nat-lb";
+import { symmetricNat } from "./net/symmetric-nat";
+import { awsVpc } from "./net/aws-vpc";
+import { gslb } from "./net/gslb";
+import { vpn } from "./net/vpn";
+import { securitySolutions } from "./net/security-solutions";
 import { overview } from "./biblio/overview";
 import { auth } from "./biblio/auth";
 import { videoIngest } from "./biblio/video-ingest";
@@ -55,6 +61,12 @@ const registry: Record<string, LessonScenes> = {
   "net/monolith-scaling": monolithScaling,
   "net/inline-outofpath": inlineOutofpath,
   "net/proxy": proxy,
+  "net/nat-lb": natLb,
+  "net/symmetric-nat": symmetricNat,
+  "net/aws-vpc": awsVpc,
+  "net/gslb": gslb,
+  "net/vpn": vpn,
+  "net/security-solutions": securitySolutions,
   "biblio/overview": overview,
   "biblio/auth": auth,
   "biblio/video-ingest": videoIngest,
