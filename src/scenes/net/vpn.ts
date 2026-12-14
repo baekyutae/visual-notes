@@ -162,7 +162,6 @@ const scene3: SceneDef = {
         key: "망통합은 L3 수준의 논리적 통합이다.",
         changed: [["+", "L3 망통합"]],
         focus: ["busan", "seoul", "t-l3"],
-        controls: ["way"],
         entities: [
           busan({ sub: "VPN SW" }),
           seoul({ sub: "VPN SW" }),
@@ -187,7 +186,7 @@ const scene4: SceneDef = {
     return [
       {
         title: "세 가지 구성",
-        body: "IPSec은 VPN 구현에 쓰는 프로토콜 묶음이다. AH는 무결성을 보장하고, ESP는 암호화하고, ISAKMP는 키 교환 IKE를 구현한 프로토콜이다. 보통 무결성과 암호화를 함께 적용한다.",
+        body: "IPSec은 VPN 구현에 쓰는 프로토콜 묶음이다. AH는 무결성을 보장하고, ESP는 암호화하고, ISAKMP는 키 교환 IKE에 쓰는 메시지 틀이다. 보통 무결성과 암호화를 함께 적용한다.",
         changed: [["+", "AH · ESP · ISAKMP"]],
         focus: ["ah", "esp", "isa"],
         entities: [ah, esp, isa],
@@ -195,8 +194,8 @@ const scene4: SceneDef = {
       },
       {
         title: "바탕은 PKI",
-        body: "바탕 기술은 PKI(공개키 기반 구조)다. Public Key와 쌍을 이루는 Private Key가 있고 대표 알고리즘이 RSA다. 공개키를 인터넷에서 교환하는 절차가 IKE이고, 무결성은 해시로 확보한다.",
-        key: "키 교환은 IKE, 그것을 구현한 프로토콜이 ISAKMP다.",
+        body: "바탕 기술은 PKI(공개키 기반 구조)다. Public Key와 쌍을 이루는 Private Key가 있고 대표 알고리즘이 RSA다. 강의는 공개키를 교환하는 절차를 IKE로 설명했다. 정확히는 IKE가 Diffie-Hellman으로 세션 키를 합의하고 인증에 인증서(PKI)를 쓸 수 있다. 무결성은 해시로 확보한다.",
+        key: "IKE는 ISAKMP 틀 위에서 동작하는 키 교환 프로토콜이다.",
         changed: [["+", "PKI"]],
         focus: ["isa", "pki"],
         entities: [{ ...ah, emphasis: "dim" }, { ...esp, emphasis: "dim" }, isa, pki, pipe("k1", isa, pki, { style: "dashed" })],
@@ -361,12 +360,12 @@ const scene7: SceneDef = {
         "bar",
         uv(-6, 5),
         [
-          { text: `헤더 +${o}`, tone: "warn" },
+          ...(o > 0 ? [{ text: `헤더 +${o}`, tone: "warn" as Tone }] : []),
           { text: "IP 20", tone: "l3" },
           { text: "TCP 20", tone: "l4" },
           { text: `MSS ${mtu - 40}`, tone: "l7" },
         ],
-        { cell: 1.4, label: "터널 패킷" },
+        { cell: 1.4, label: o > 0 ? "터널 패킷" : "패킷" },
       );
     const step2 = (mtu: number, o: number, ctl: string[], title: string, body: string, key?: string) => {
       const tun = mtu + o;
@@ -484,7 +483,9 @@ const scene8: SceneDef = {
       },
       {
         title: "SG끼리 다시 캡슐화",
-        body: "부산 SG가 복호화해 원본을 꺼낸다. 목적지가 본사이므로 GtoG 터널로 다시 캡슐화한다(Outer 3.3.3.1 → 5.5.5.1). 응답은 서울 SG → 부산 SG → 중국 노트북 순서로 돌아간다.",
+        body: vpn
+          ? "부산 SG가 복호화해 원본을 꺼낸다. 목적지가 본사이므로 GtoG 터널로 다시 캡슐화한다(Outer 3.3.3.1 → 5.5.5.1). 응답은 서울 SG → 부산 SG → 중국 노트북 순서로 돌아간다."
+          : "사무실 PC의 패킷도 부산 SG가 GtoG 터널로 캡슐화해 본사로 보낸다(Outer 3.3.3.1 → 5.5.5.1). 응답은 서울 SG → 부산 SG → 사무실 PC 순서로 돌아간다.",
         changed: [["+", "GtoG 터널로 재캡슐화"]],
         focus: ["sgB", "sgS", "f2"],
         controls: ["where"],
@@ -497,8 +498,10 @@ const scene8: SceneDef = {
       },
       {
         title: "사무실 접속과 같음",
-        body: "서울 SG가 바깥 헤더를 떼고 원본을 서버로 보낸다. 서버 5.5.5.100이 받은 패킷은 3.3.3.40 → 5.5.5.100이라 사무실에서 접속한 것과 구별되지 않는다. 방화벽 규칙에 9.9.9.9를 추가할 필요가 없다.",
-        key: "몸은 중국에 있어도 논리적으로는 부산 지사 직원이다.",
+        body: vpn
+          ? "서울 SG가 바깥 헤더를 떼고 원본을 서버로 보낸다. 서버 5.5.5.100이 받은 패킷은 3.3.3.40 → 5.5.5.100이라 사무실에서 접속한 것과 구별되지 않는다. 방화벽 규칙에 9.9.9.9를 추가할 필요가 없다."
+          : "서울 SG가 바깥 헤더를 떼고 원본을 서버로 보낸다. 서버 5.5.5.100이 받은 패킷은 3.3.3.40 → 5.5.5.100이다. VPN으로 접속했을 때와 똑같다.",
+        key: vpn ? "몸은 중국에 있어도 논리적으로는 부산 지사 직원이다." : "출근해서 접속해도 VPN으로 접속해도 서버에는 같은 3.3.3.40으로 보인다.",
         changed: [["~", "서버가 본 출발지 = 3.3.3.40"]],
         focus: ["srv", "f3"],
         controls: ["where"],

@@ -67,7 +67,7 @@ const sv = (i: number, ip: string, o: Opt = {}): Block => server(`s${i}`, uv(7, 
 
 const scene2: SceneDef = {
   badge: "과정",
-  controls: [{ kind: "range", id: "cnt", label: "서버 대수 (예시)", min: 1, max: 100, step: 1, unit: "대" }],
+  controls: [{ kind: "range", id: "cnt", label: "서버 대수 (예시)", min: 3, max: 100, step: 1, unit: "대" }],
   defaults: { cnt: 100 },
   steps: (p) => {
     const cnt = num(p.cnt, 100);
@@ -381,9 +381,9 @@ const scene6: SceneDef = {
       },
       {
         title: "CNAME 분기",
-        body: `${LOCS[loc].name} 사용자는 가까운 ${ps.title}의 별칭 ${ps.cname}을 받고 실제 IP ${ps.ip}로 접속한다. 지역이나 통신망마다 다른 서버로 안내된다.`,
+        body: `${LOCS[loc].name} 사용자는 가까운 ${SRVS[first].title}의 별칭 ${SRVS[first].cname}을 받고 실제 IP ${SRVS[first].ip}로 접속한다. 지역이나 통신망마다 다른 서버로 안내된다.`,
         key: "사용자는 같은 도메인에 접속하지만 실제로는 근처 서버가 응답한다.",
-        changed: [["~", `${LOCS[loc].name} → ${ps.title}`]],
+        changed: [["~", `${LOCS[loc].name} → ${SRVS[first].title}`]],
         focus: ["cli", `g${first}`, "go"],
         controls: ["loc"],
         entities: [client6(loc), dns6({ emphasis: "dim" }), ...all(first), wire("go", client6(loc), g(first), "req", `접속 ${SRVS[first].ip}`)],
@@ -512,8 +512,8 @@ const sceneQa: SceneDef = {
         body: "플랫폼 없이 무정지·부하분산 시스템을 직접 만든다면 어떻게 설계하는지도 묻는다. 답은 NAT, L4·L7 부하분산, Health check, GSLB처럼 플랫폼 아래에서 도는 구조다.",
         key: "플랫폼 아래의 네트워크·시스템 구조를 설명할 수 있어야 한다.",
         changed: [["+", "NAT · L4/L7 · Health check · GSLB"]],
-        focus: ["ask"],
-        entities: [items, tag("q2", above(dev(), 1.0), "직접 구축하면?", "warn")],
+        focus: ["ask", "q2"],
+        entities: [dev(), items, tag("q2", above(dev(), 1.0), "직접 구축하면?", "warn")],
         tiles: [t("부하분산·CDN", "직접 설계", "res"), t("면접 변별력", "높음", "res")],
       },
     ];

@@ -393,7 +393,7 @@ const scene5: SceneDef = {
     return [
       {
         title: "패킷 도착",
-        body: `${k.label}. 패킷이 ${ips ? "Inline IPS" : "미러링된 링크"}에 도착한다. 룰은 \`alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS\`와 content "/gate.php?plugin=", nocase를 줄인 것이다.`,
+        body: `${k.label}. 패킷이 ${ips ? "Inline IPS" : "미러링된 링크"}에 도착한다. 룰은 "${ips ? "drop" : "alert"} tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS"와 content "/gate.php?plugin=", nocase를 줄인 것이다.${ips ? " Inline에서 차단하려면 룰 동작이 alert가 아니라 drop이어야 한다." : ""}`,
         changed: [["+", `패킷: ${k.name}`]],
         focus: ["src", "dev", "w1"],
         controls: ["pkt", "mode"],
