@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -28,6 +29,9 @@ type Props = {
   focus: boolean;
   onToggleFocus: () => void;
 };
+
+/** 방향 고정은 일부 브라우저(안드로이드 Chrome 등)에만 있어 DOM 타입에서 빠져 있다. */
+type LandscapeLock = ScreenOrientation & { lock?: (o: "landscape") => Promise<void> };
 
 const TONE_NAME: Partial<Record<Tone, string>> = {
   req: "보내는 요청", res: "응답", bad: "오류 · 공격", warn: "주의 · 재전송",
@@ -115,12 +119,66 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
     svg.unpauseAnimations();
   };
 
+  // 폰에서는 전체 화면과 함께 가로로 돌려 장면을 가장 크게 본다. 방향 고정을 못 하는 브라우저는 전체 화면만 쓴다.
   const fullscreen = () => {
     const el = panelRef.current;
     if (!el) return;
-    if (document.fullscreenElement) document.exitFullscreen();
-    else el.requestFullscreen?.();
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+      return;
+    }
+    const small = window.matchMedia("(max-width: 960px)").matches;
+    el.requestFullscreen?.()
+      .then(() => {
+        if (small) return (screen.orientation as LandscapeLock).lock?.("landscape");
+      })
+      .catch(() => {});
   };
+  // 전체 화면을 빠져나오면 방향 고정을 푼다(뒤로 가기·Esc로 나간 경우 포함).
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) screen.orientation?.unlock?.();
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const canFullscreen = typeof document !== "undefined" && document.fullscreenEnabled;
+
+  // 작은 화면의 단계 설명은 제목과 두 줄만 보이고 펼쳐 읽는다. 한 번 펼치면 단계를 넘겨도 펼친 채 둔다.
+  const [infoOpen, setInfoOpen] = useState(false);
+  const bodyTextRef = useRef<HTMLParagraphElement>(null);
+  const [clipped, setClipped] = useState(false);
+  const measureClip = useRef(() => {});
+  measureClip.current = () => {
+    const el = bodyTextRef.current;
+    if (!el || infoOpen) return;
+    // 두 줄을 넘거나, 접힌 동안 숨는 핵심·바뀐 것이 있으면 펼치기 버튼을 둔다.
+    const more = el.scrollHeight > el.clientHeight + 1 || !!step?.key || !!step?.changed?.length;
+    setClipped((v) => (v === more ? v : more));
+  };
+  useLayoutEffect(() => measureClip.current());
+  // 다시 그리지 않고도 줄바꿈이 바뀌는 경우(화면 회전·전체 화면 해제·글꼴 로드)에도 다시 잰다.
+  const hasStep = !!step;
+  useEffect(() => {
+    const el = bodyTextRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => measureClip.current());
+    ro.observe(el);
+    document.fonts?.ready.then(() => measureClip.current());
+    return () => ro.disconnect();
+  }, [hasStep]);
+
+  // 단계 점이 한 줄을 넘쳐 가로로 스크롤되면 현재 단계 점을 보이는 곳으로 옮긴다(페이지는 움직이지 않는다).
+  const stepListRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const ol = stepListRef.current;
+    const li = ol?.children[idx] as HTMLElement | undefined;
+    if (!ol || !li) return;
+    const o = ol.getBoundingClientRect();
+    const r = li.getBoundingClientRect();
+    if (r.left < o.left) ol.scrollLeft -= o.left - r.left + 8;
+    else if (r.right > o.right) ol.scrollLeft += r.right - o.right + 8;
+  }, [idx, active.key]);
 
   // 키보드: ←/→ 단계(끝에서는 다음 절), R 다시 재생, Space 일시정지, F 전체 화면
   useEffect(() => {
@@ -225,9 +283,11 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
             <button className="vn-tool" onClick={() => setPaused((v) => !v)} title="일시정지 (Space)">
               {paused ? "재생" : "정지"}
             </button>
-            <button className="vn-tool vn-fs" onClick={fullscreen} title="전체 화면 (F)" aria-label="전체 화면">
-              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </button>
+            {canFullscreen && (
+              <button className="vn-tool vn-fs" onClick={fullscreen} title="전체 화면 (F)" aria-label="전체 화면">
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            )}
           </div>
           {legend.length > 0 && (
             <div className="vn-legend">
@@ -245,7 +305,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
 
         <div className="vn-scene-info">
         {steps.length > 1 && (
-          <ol className="vn-steplist" aria-label="이 절의 단계">
+          <ol className="vn-steplist" aria-label="이 절의 단계" ref={stepListRef}>
             {steps.map((s, i) => (
               <li key={i} className={i === idx ? "on" : i < idx ? "past" : ""}>
                 <button onClick={() => setStepIdx(i)} aria-current={i === idx ? "step" : undefined}>
@@ -258,14 +318,21 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
         )}
 
         {step && (
-          <div className="vn-stepcard" aria-live="polite">
+          <div className={`vn-stepcard ${infoOpen ? "open" : ""}`} aria-live="polite">
             <div className="vn-step-top">
               <span className="vn-step-no">
                 단계 {idx + 1} / {steps.length}
               </span>
             </div>
-            <h3>{step.title}</h3>
-            <p>{step.body}</p>
+            <h3>
+              {step.title}
+              {(clipped || infoOpen) && (
+                <button className="vn-more" onClick={() => setInfoOpen((v) => !v)} aria-expanded={infoOpen}>
+                  {infoOpen ? "접기" : "더 보기"}
+                </button>
+              )}
+            </h3>
+            <p ref={bodyTextRef}>{step.body}</p>
             {step.key && (
               <div className="vn-key">
                 <span>핵심</span>
@@ -301,7 +368,10 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
             ← 이전
           </button>
           <button className="vn-btn primary" onClick={() => go(1)} disabled={idx >= steps.length - 1 && secIdx >= sections.length - 1}>
-            {idx < steps.length - 1 ? `다음: ${nextTitle}` : nextTitle ? `다음 절: ${nextTitle}` : "끝"} →
+            <span className="vn-next-long">
+              {idx < steps.length - 1 ? `다음: ${nextTitle}` : nextTitle ? `다음 절: ${nextTitle}` : "끝"} →
+            </span>
+            <span className="vn-next-short">{idx < steps.length - 1 ? "다음" : nextTitle ? "다음 절" : "끝"} →</span>
           </button>
           <span className="vn-hint">
             <kbd>←</kbd> <kbd>→</kbd> 단계 · <kbd>R</kbd> 다시 · <kbd>Space</kbd> 정지 · 휠 확대 · 끌어 이동
