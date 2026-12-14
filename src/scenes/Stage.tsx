@@ -190,9 +190,12 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
   // 레이아웃 단계에서 재므로 칠하기 전에 카메라가 맞춰진다.
   const [topPx, setTopPx] = useState(TOP_BAND_PX);
   const svgEl = useRef<SVGSVGElement | null>(null);
+  // 패널이 접혀(display: none) 있으면 잴 수 없다. 다시 보일 때 shown을 올려 한 번 더 잰다.
+  const [shown, setShown] = useState(0);
+  const hiddenRef = useRef(false);
   useLayoutEffect(() => {
     const stageEl = svgEl.current?.parentElement;
-    if (!stageEl) return;
+    if (!stageEl || stageEl.getBoundingClientRect().height === 0) return;
     const top = stageEl.getBoundingClientRect().top;
     let bottom = 0;
     for (const el of stageEl.querySelectorAll(".vn-tiles, .vn-stage-tools")) {
@@ -201,7 +204,7 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
     }
     const next = Math.round(Math.max(TOP_BAND_PX, bottom + TOP_BAND_GAP));
     setTopPx((v) => (v === next ? v : next));
-  }, [step, stage]);
+  }, [step, stage, shown]);
   const roRef = useRef<ResizeObserver | null>(null);
   const setSvg = useCallback(
     (el: SVGSVGElement | null) => {
@@ -212,7 +215,15 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
       if (!el) return;
       const measure = () => {
         const r = el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
+        if (r.width === 0 || r.height === 0) {
+          hiddenRef.current = true;
+          return;
+        }
+        if (hiddenRef.current) {
+          hiddenRef.current = false;
+          setShown((n) => n + 1);
+        }
+        {
           const w = Math.round(r.width);
           const h = Math.round(r.height);
           setStage((s) => (s.w === w && s.h === h ? s : { w, h }));

@@ -51,8 +51,20 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
   const bodyRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useStageSplit();
   const [folded, setFolded] = useSceneFold();
+  // 작은 화면의 절 이동 여백(scroll-padding)이 패널 실제 높이를 쓰도록 html에 넘긴다.
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty("--scene-h", `${Math.round(el.getBoundingClientRect().height)}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--scene-h");
+    };
+  }, []);
   // 패널은 위에 붙은(sticky) 요소라 접고 펼친 만큼 본문과 읽는 줄이 함께 움직인다. 그래서 스크롤 위치를 그대로 두면
-  // 패널 바로 아래 글이 제자리에 남는다. 높이가 바뀔 때 브라우저의 자동 스크롤 고정이 위치를 옮기므로 원래 값으로 되돌린다.
+  // 패널 바로 아래 글이 제자리에 남는다. 높이가 바뀔 때 브라우저의 자동 스크롤 고정이 위치를 옮기므로 같은 순간에 되돌린다.
   const toggleFold = (next: boolean) => {
     const y = window.scrollY;
     const keep = () => {
@@ -60,7 +72,6 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
     };
     flushSync(() => setFolded(next));
     keep();
-    requestAnimationFrame(() => requestAnimationFrame(keep));
   };
 
   const paramKey = isFallback ? "__fallback__" : active.key;
@@ -118,7 +129,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (t.closest("input, textarea, select, [contenteditable], .vn-search, .lab, .vn-gutter")) return;
       // 접힌 패널(작은 화면)에서는 단계가 보이지 않으므로 화살표는 절을 옮기고, 장면 전용 키는 무시한다.
-      if (folded && window.matchMedia("(max-width: 960px)").matches) {
+      if (folded && !document.fullscreenElement && window.matchMedia("(max-width: 960px)").matches) {
         if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
           e.preventDefault();
           onStep(e.key === "ArrowRight" ? 1 : -1);
@@ -305,7 +316,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
 
 const FOLD_KEY = "vn-scene-fold";
 
-/** 작은 화면에서 장면 패널을 머리줄만 남기고 접는다. 이 브라우저에 저장하고, 본문 스크롤 여백이 따라가도록 html에 표시한다. */
+/** 작은 화면에서 장면 패널을 머리줄만 남기고 접는다. 이 브라우저에 저장한다. */
 function useSceneFold(): [boolean, (v: boolean) => void] {
   const [folded, setFolded] = useState(() => {
     try {
@@ -314,10 +325,6 @@ function useSceneFold(): [boolean, (v: boolean) => void] {
       return false;
     }
   });
-  useEffect(() => {
-    document.documentElement.classList.toggle("scene-folded", folded);
-    return () => document.documentElement.classList.remove("scene-folded");
-  }, [folded]);
   const set = useCallback((v: boolean) => {
     setFolded(v);
     try {

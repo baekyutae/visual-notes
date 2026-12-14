@@ -291,9 +291,10 @@ body.vn-resizing-v { cursor: row-resize; user-select: none; }
   .vn-scene { top: 56px; z-index: 20; height: 58vh; height: 50svh; align-self: stretch; padding: .4rem .5rem; background: var(--paper); border-bottom: 1.5px solid var(--outline); }
   .vn-fold-btn { display: inline-grid; }
   /* 접으면 머리줄(절 제목·절 이동·펼치기)만 남겨 본문을 넓게 읽는다. */
-  .vn-scene.folded { height: auto; }
-  .vn-scene.folded .vn-scene-body { display: none; }
-  .vn-scene.folded .vn-scene-head { border-bottom: 0; }
+  .vn-scene.folded:not(:fullscreen) { height: auto; }
+  .vn-scene.folded:not(:fullscreen) .vn-scene-body { display: none; }
+  .vn-scene.folded:not(:fullscreen) .vn-scene-head { border-bottom: 0; }
+  .vn-scene:fullscreen .vn-fold-btn { display: none; }
   .vn-scene-card { border-radius: 10px; box-shadow: none; min-width: 0; }
   .vn-scene-head { padding: .3rem .55rem; min-height: 34px; }
   .vn-focus-btn, .vn-stage-gutter { display: none; }
