@@ -23,6 +23,7 @@
 }
 .vn-mini:disabled { opacity: .35; cursor: default; }
 .vn-focus-btn { display: inline-grid; place-items: center; margin-left: .1rem; }
+.vn-fold-btn { display: none; place-items: center; }
 .vn-focus-btn.on { background: var(--l2-soft); border-color: var(--l2); }
 
 /* 장면 집중 보기: 왼쪽 목차·본문을 접고 장면을 넓게, 설명을 오른쪽 열에 둔다(넓은 화면 전용). */
@@ -287,7 +288,13 @@ body.vn-resizing-v { cursor: row-resize; user-select: none; }
 
 /* ---------- 작은 화면: 장면을 위에 고정 ---------- */
 @media (max-width: 960px) {
-  .vn-scene { top: 56px; z-index: 20; height: 58vh; align-self: stretch; padding: .4rem .5rem; background: var(--paper); border-bottom: 1.5px solid var(--outline); }
+  .vn-scene { top: 56px; z-index: 20; height: 58vh; height: 50svh; align-self: stretch; padding: .4rem .5rem; background: var(--paper); border-bottom: 1.5px solid var(--outline); }
+  .vn-fold-btn { display: inline-grid; }
+  /* 접으면 머리줄(절 제목·절 이동·펼치기)만 남겨 본문을 넓게 읽는다. */
+  .vn-scene.folded:not(:fullscreen) { height: auto; }
+  .vn-scene.folded:not(:fullscreen) .vn-scene-body { display: none; }
+  .vn-scene.folded:not(:fullscreen) .vn-scene-head { border-bottom: 0; }
+  .vn-scene:fullscreen .vn-fold-btn { display: none; }
   .vn-scene-card { border-radius: 10px; box-shadow: none; min-width: 0; }
   .vn-scene-head { padding: .3rem .55rem; min-height: 34px; }
   .vn-focus-btn, .vn-stage-gutter { display: none; }

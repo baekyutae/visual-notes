@@ -97,7 +97,9 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         if (Date.now() < lockUntil.current) return;
-        const line = window.innerHeight * (window.innerWidth < 960 ? 0.62 : 0.35);
+        // 작은 화면에서는 위에 고정된 장면 패널 바로 아래가 읽는 줄이다(접으면 머리줄만 남는다).
+        const scene = window.innerWidth <= 960 ? document.querySelector(".vn-scene") : null;
+        const line = scene ? scene.getBoundingClientRect().bottom + window.innerHeight * 0.08 : window.innerHeight * 0.35;
         let cur = keys[0];
         for (const k of keys) {
           const el = document.getElementById(`sec-${k}`);
