@@ -223,8 +223,9 @@ body.vn-resizing { cursor: col-resize; user-select: none; }
   .route-lesson .vn-body, .route-lesson .vn-body.nav-collapsed { grid-template-columns: minmax(0, 1fr); }
   .route-lesson .vn-body.nav-collapsed > .vn-side { visibility: visible; padding: 1.1rem .9rem 2rem 1rem; border-right: 1.5px solid var(--outline); overflow-y: auto; }
   .route-lesson .vn-menu-btn { display: inline-grid; }
+  /* 넓은 화면의 sticky 목차가 쓰는 align-self: start가 fixed 서랍에도 적용되면 내용 높이로 늘어나 스크롤이 안 된다. */
   .route-lesson .vn-side {
-    position: fixed; top: 56px; left: 0; bottom: 0; z-index: 40; width: min(300px, 86vw); height: auto;
+    position: fixed; top: 56px; left: 0; bottom: 0; z-index: 40; width: min(300px, 86vw); height: auto; align-self: stretch; overscroll-behavior: contain;
     transform: translateX(-105%); transition: transform .22s ease; border-right: 1.5px solid var(--outline); box-shadow: 4px 0 0 var(--shadow-ink);
   }
   .route-lesson .vn-side.open { transform: none; }
@@ -236,7 +237,7 @@ body.vn-resizing { cursor: col-resize; user-select: none; }
   .vn-body.nav-collapsed > .vn-side { visibility: visible; padding: 1.1rem .9rem 2rem 1rem; border-right: 1.5px solid var(--outline); overflow-y: auto; }
   .vn-menu-btn { display: inline-grid; }
   .vn-side {
-    position: fixed; top: 56px; left: 0; bottom: 0; z-index: 40; width: min(300px, 86vw); height: auto;
+    position: fixed; top: 56px; left: 0; bottom: 0; z-index: 40; width: min(300px, 86vw); height: auto; align-self: stretch; overscroll-behavior: contain;
     transform: translateX(-105%); transition: transform .22s ease; border-right: 1.5px solid var(--outline); box-shadow: 4px 0 0 var(--shadow-ink);
   }
   .vn-side.open { transform: none; }
@@ -245,12 +246,14 @@ body.vn-resizing { cursor: col-resize; user-select: none; }
   .vn-lesson { padding: 0 .9rem 0 1.2rem; }
 }
 @media (max-width: 960px) {
-  html { scroll-padding-top: calc(56px + 58vh); }
+  html { scroll-padding-top: calc(56px + 50svh); }
+  html.scene-folded { scroll-padding-top: calc(56px + 3.4rem); }
   .vn-crumb { display: none; }
   .vn-lesson { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0; gap: 0; }
   .vn-gutter { display: none; }
   .vn-doc { padding: 1.2rem 1rem 5rem; }
-  .vn-section, .vn-review { scroll-margin-top: calc(56px + 58vh); }
+  /* 위쪽 여백은 html의 scroll-padding이 맡는다. 절에도 같은 값을 주면 두 값이 더해져 절 머리가 화면 아래로 밀린다. */
+  .vn-section, .vn-review { scroll-margin-top: .4rem; }
   .vn-lesson-head h1 { font-size: 1.6rem; }
   .vn-home { padding: 1.4rem 1rem 3rem; }
   .vn-hero { flex-direction: column; padding: 1.2rem; }

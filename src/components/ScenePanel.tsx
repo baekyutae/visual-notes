@@ -49,6 +49,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
   const panelRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useStageSplit();
+  const [folded, setFolded] = useSceneFold();
 
   const paramKey = isFallback ? "__fallback__" : active.key;
   const p = useMemo(() => ({ ...(def?.defaults ?? {}), ...(params[paramKey] ?? {}) }), [def, params, paramKey]);
@@ -134,7 +135,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
   const nextTitle = steps[idx + 1]?.title ?? sections[secIdx + 1]?.title;
 
   return (
-    <aside className="vn-scene" aria-label="장면" ref={panelRef}>
+    <aside className={`vn-scene ${folded ? "folded" : ""}`} aria-label="장면" ref={panelRef}>
       <div className="vn-scene-card">
         <div className="vn-scene-head">
           {def && <span className={`vn-badge b-${badgeClass(def.badge)}`}>{def.badge}</span>}
@@ -147,6 +148,22 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
             <span>절 {secIdx + 1}/{sections.length}</span>
             <button className="vn-mini" onClick={() => onJump(sections[secIdx + 1]?.key)} disabled={secIdx >= sections.length - 1} aria-label="다음 절">›</button>
           </span>
+          <button
+            className="vn-mini vn-fold-btn"
+            onClick={() => {
+              setFolded(!folded);
+              // 패널 높이가 바뀌면 본문이 밀리므로, 읽던 절의 머리로 다시 맞춘다.
+              const key = active.key;
+              requestAnimationFrame(() => onJump(key));
+            }}
+            aria-expanded={!folded}
+            title={folded ? "장면 펼치기" : "장면 접기 (본문 넓게 읽기)"}
+            aria-label={folded ? "장면 펼치기" : "장면 접기"}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path d={folded ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
           <button
             className={`vn-mini vn-focus-btn ${focus ? "on" : ""}`}
             onClick={onToggleFocus}
@@ -269,6 +286,33 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
       </div>
     </aside>
   );
+}
+
+const FOLD_KEY = "vn-scene-fold";
+
+/** 작은 화면에서 장면 패널을 머리줄만 남기고 접는다. 이 브라우저에 저장하고, 본문 스크롤 여백이 따라가도록 html에 표시한다. */
+function useSceneFold(): [boolean, (v: boolean) => void] {
+  const [folded, setFolded] = useState(() => {
+    try {
+      return localStorage.getItem(FOLD_KEY) === "on";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.classList.toggle("scene-folded", folded);
+    window.dispatchEvent(new Event("resize")); // 읽는 절 감지선을 다시 계산
+    return () => document.documentElement.classList.remove("scene-folded");
+  }, [folded]);
+  const set = useCallback((v: boolean) => {
+    setFolded(v);
+    try {
+      localStorage.setItem(FOLD_KEY, v ? "on" : "off");
+    } catch {
+      /* 무시 */
+    }
+  }, []);
+  return [folded, set];
 }
 
 const STAGE_KEY = "vn-stage-h";
