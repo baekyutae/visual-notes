@@ -97,6 +97,8 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         if (Date.now() < lockUntil.current) return;
+        // 장면 전체 화면 중에는 본문이 보이지 않는다. 폰을 가로로 돌리면 본문이 다시 흘러 엉뚱한 절이 잡히므로 감지를 멈춘다.
+        if (document.fullscreenElement) return;
         // 작은 화면에서는 위에 고정된 장면 패널 바로 아래가 읽는 줄이다(접으면 머리줄만 남는다).
         const scene = window.innerWidth <= 960 ? document.querySelector(".vn-scene") : null;
         const line = scene ? scene.getBoundingClientRect().bottom + window.innerHeight * 0.08 : window.innerHeight * 0.35;
@@ -116,6 +118,49 @@ function LessonView({ lesson, route, found }: { lesson: Lesson; route: Extract<R
       window.removeEventListener("resize", onScroll);
     };
   }, [keys]);
+
+  // 작은 화면에서 전체 화면을 나오면 패널이 보이던 절로 본문을 맞춘다.
+  // 들어갈 때 화면 폭으로 작은 화면인지 정한다(나올 때는 아직 가로라 폭이 넓을 수 있다).
+  // 나온 뒤 세로로 돌아오며 본문이 다시 흐르므로, 크기 변화가 멎은 뒤에 맞춘다.
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  useEffect(() => {
+    let small = false;
+    let t = 0;
+    let onResize: (() => void) | null = null;
+    const stop = () => {
+      window.clearTimeout(t);
+      if (onResize) window.removeEventListener("resize", onResize);
+      onResize = null;
+    };
+    const onFs = () => {
+      if (document.fullscreenElement) {
+        small = window.innerWidth <= 960;
+        return;
+      }
+      if (!small) return;
+      stop();
+      const key = activeRef.current;
+      lockUntil.current = Date.now() + 5000;
+      const done = () => {
+        stop();
+        scrollTo(key, false);
+        lockUntil.current = Date.now() + 600;
+      };
+      onResize = () => {
+        window.clearTimeout(t);
+        t = window.setTimeout(done, 250);
+      };
+      window.addEventListener("resize", onResize);
+      // 회전이 없으면(방향 고정을 못 한 브라우저) 크기 변화 없이 곧 맞춘다.
+      t = window.setTimeout(done, 1200);
+    };
+    document.addEventListener("fullscreenchange", onFs);
+    return () => {
+      stop();
+      document.removeEventListener("fullscreenchange", onFs);
+    };
+  }, [scrollTo]);
 
   useEffect(() => {
     markSeen(id, active, keys);

@@ -83,6 +83,11 @@ const TOP_BAND_GAP = 6;
 const MARGIN = 1.22;
 /** 카메라 최소 폭(월드 단위). 요소가 적은 단계에서 블록이 지나치게 커지지 않게 막는다. */
 const MIN_W = 560;
+/** MIN_W를 정한 기준 무대 폭(px). 이보다 좁은 무대(폰)는 최소 폭도 같은 비율로 줄여 최대 배율을 데스크톱과 맞춘다. */
+const MIN_W_STAGE = 690;
+/** 좁은 무대(폰)의 여백 배율. 화면이 작아 여백을 줄이고 내용을 키운다. */
+const MARGIN_NARROW = 1.08;
+const NARROW_PX = 480;
 /**
  * 인스턴스 간격 배율. 블록·선반의 위치만 원점 기준으로 벌리고 크기는 그대로 둬서
  * 모든 쌍의 간격을 같은 비율로 넓힌다(중첩 요소의 작은 간격은 거의 그대로). 높이(z)는 유지해 쌓인 블록이 어긋나지 않게 한다.
@@ -135,12 +140,14 @@ function frameCamera(content: Box, stage: { w: number; h: number }, topPx: numbe
   const aspect = stage.w / stage.h;
   const band = Math.min(topPx / stage.h, MAX_BAND); // 무대 높이 중 비워 둘 비율
   const [x, y, w, h] = content;
-  const mw = w * MARGIN;
-  const mh = h * MARGIN;
+  const margin = stage.w < NARROW_PX ? MARGIN_NARROW : MARGIN;
+  const minW = MIN_W * Math.min(1, stage.w / MIN_W_STAGE);
+  const mw = w * margin;
+  const mh = h * margin;
   let H = Math.max(mh / (1 - band), mw / aspect);
   let W = H * aspect;
-  if (W < MIN_W) {
-    W = MIN_W;
+  if (W < minW) {
+    W = minW;
     H = W / aspect;
   }
   const reserve = H * band;
@@ -249,8 +256,10 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
   viewRef.current = view;
   const camRef = useRef(cam);
   camRef.current = cam;
+  const zoomedRef = useRef(false);
+  zoomedRef.current = !!userView;
 
-  // 휠=확대, 드래그(마우스)=이동, 두 손가락=확대/이동. 한 손가락 터치는 페이지 스크롤을 막지 않는다.
+  // 휠=확대, 드래그(마우스)=이동, 두 손가락=확대/이동. 확대 전 한 손가락 터치는 페이지 스크롤을 막지 않는다.
   useEffect(() => {
     const el = svgEl.current;
     if (!el) return;
@@ -271,7 +280,7 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
       ev.preventDefault();
       zoomTo(viewRef.current[2] / Math.exp(-ev.deltaY * 0.0015), ev.clientX, ev.clientY);
     };
-    // 마우스 드래그로만 이동한다. 터치는 브라우저 기본 스크롤·핀치줌과 충돌하므로 받지 않는다(모바일은 집중 보기 대신 상·하 배치).
+    // 마우스는 끌어서 이동한다. 터치는 아래 touch 이벤트에서 따로 받는다.
     const onDown = (ev: PointerEvent) => {
       if (ev.pointerType !== "mouse" || ev.button !== 0) return;
       pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -293,12 +302,82 @@ export const Stage = forwardRef<SVGSVGElement, Props>(function Stage({ step, red
       pts.delete(ev.pointerId);
       if (pts.size === 0) setPanning(false);
     };
+    // 터치: 두 손가락으로 확대·이동한다. 확대된 동안에는 한 손가락으로도 끌어 이동한다.
+    // 확대 전 한 손가락은 그대로 페이지 스크롤에 쓴다(touch-action: pan-y).
+    let pinch: { d: number; mx: number; my: number; V: Box } | null = null;
+    let drag: { x: number; y: number } | null = null;
+    const two = (ev: TouchEvent) => {
+      const [a, b] = [ev.touches[0], ev.touches[1]];
+      return {
+        d: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+        mx: (a.clientX + b.clientX) / 2,
+        my: (a.clientY + b.clientY) / 2,
+      };
+    };
+    const onTouchStart = (ev: TouchEvent) => {
+      // 여기서 기본 동작을 막지 않는다. 손가락 사이가 실제로 움직일 때(touchmove)만 막아야
+      // 두 손가락을 댔다 하나를 뗀 손가락으로 계속 페이지를 스크롤할 수 있다.
+      if (ev.touches.length === 2) {
+        drag = null;
+        pinch = { ...two(ev), V: viewRef.current };
+        setPanning(true);
+      } else if (ev.touches.length === 1 && zoomedRef.current) {
+        drag = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+      }
+    };
+    const onTouchMove = (ev: TouchEvent) => {
+      const r = rectOf();
+      if (pinch && ev.touches.length === 2) {
+        // 첫 손가락으로 이미 페이지 스크롤이 시작됐으면 막을 수 없다. 이때는 확대하지 않고 스크롤에 맡긴다.
+        if (!ev.cancelable) {
+          pinch = null;
+          setPanning(false);
+          return;
+        }
+        ev.preventDefault();
+        const t = two(ev);
+        const V = pinch.V;
+        // 처음 두 손가락 가운데 있던 지점이 지금 가운데에 오도록 확대·이동한다.
+        const w = clampZoom((V[2] * pinch.d) / t.d, camRef.current[2]);
+        const h = w * (V[3] / V[2]);
+        const wx = V[0] + ((pinch.mx - r.left) / r.width) * V[2];
+        const wy = V[1] + ((pinch.my - r.top) / r.height) * V[3];
+        const fx = (t.mx - r.left) / r.width;
+        const fy = (t.my - r.top) / r.height;
+        setUserView([wx - fx * w, wy - fy * h, w, h]);
+      } else if (drag && ev.touches.length === 1) {
+        if (!ev.cancelable) return;
+        ev.preventDefault();
+        const V = viewRef.current;
+        const { clientX, clientY } = ev.touches[0];
+        const dx = ((clientX - drag.x) / r.width) * V[2];
+        const dy = ((clientY - drag.y) / r.height) * V[3];
+        drag = { x: clientX, y: clientY };
+        setUserView([V[0] - dx, V[1] - dy, V[2], V[3]]);
+      }
+    };
+    const onTouchEnd = (ev: TouchEvent) => {
+      if (ev.touches.length < 2 && pinch) {
+        pinch = null;
+        setPanning(false);
+      }
+      // 두 손가락 중 하나만 뗐으면 남은 손가락으로 이어서 끈다.
+      drag = ev.touches.length === 1 && zoomedRef.current ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null;
+    };
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
     el.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
     return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
       el.removeEventListener("wheel", onWheel);
       el.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
