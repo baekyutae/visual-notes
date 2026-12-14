@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import { animate, useReducedMotion } from "motion/react";
 import { sceneFor, scenesFor } from "../scenes/registry";
 import { Stage } from "../scenes/Stage";
@@ -50,6 +51,17 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
   const bodyRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useStageSplit();
   const [folded, setFolded] = useSceneFold();
+  // 패널은 위에 붙은(sticky) 요소라 접고 펼친 만큼 본문과 읽는 줄이 함께 움직인다. 그래서 스크롤 위치를 그대로 두면
+  // 패널 바로 아래 글이 제자리에 남는다. 높이가 바뀔 때 브라우저의 자동 스크롤 고정이 위치를 옮기므로 원래 값으로 되돌린다.
+  const toggleFold = (next: boolean) => {
+    const y = window.scrollY;
+    const keep = () => {
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" });
+    };
+    flushSync(() => setFolded(next));
+    keep();
+    requestAnimationFrame(() => requestAnimationFrame(keep));
+  };
 
   const paramKey = isFallback ? "__fallback__" : active.key;
   const p = useMemo(() => ({ ...(def?.defaults ?? {}), ...(params[paramKey] ?? {}) }), [def, params, paramKey]);
@@ -105,6 +117,14 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
       const t = e.target as HTMLElement;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (t.closest("input, textarea, select, [contenteditable], .vn-search, .lab, .vn-gutter")) return;
+      // 접힌 패널(작은 화면)에서는 단계가 보이지 않으므로 화살표는 절을 옮기고, 장면 전용 키는 무시한다.
+      if (folded && window.matchMedia("(max-width: 960px)").matches) {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          onStep(e.key === "ArrowRight" ? 1 : -1);
+        }
+        return;
+      }
       if (e.key === "ArrowRight") {
         e.preventDefault();
         go(1);
@@ -150,12 +170,7 @@ export function ScenePanel({ track, slug, sections, active, onJump, onStep, focu
           </span>
           <button
             className="vn-mini vn-fold-btn"
-            onClick={() => {
-              setFolded(!folded);
-              // 패널 높이가 바뀌면 본문이 밀리므로, 읽던 절의 머리로 다시 맞춘다.
-              const key = active.key;
-              requestAnimationFrame(() => onJump(key));
-            }}
+            onClick={() => toggleFold(!folded)}
             aria-expanded={!folded}
             title={folded ? "장면 펼치기" : "장면 접기 (본문 넓게 읽기)"}
             aria-label={folded ? "장면 펼치기" : "장면 접기"}
@@ -301,7 +316,6 @@ function useSceneFold(): [boolean, (v: boolean) => void] {
   });
   useEffect(() => {
     document.documentElement.classList.toggle("scene-folded", folded);
-    window.dispatchEvent(new Event("resize")); // 읽는 절 감지선을 다시 계산
     return () => document.documentElement.classList.remove("scene-folded");
   }, [folded]);
   const set = useCallback((v: boolean) => {

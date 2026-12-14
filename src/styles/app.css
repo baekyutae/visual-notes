@@ -246,7 +246,7 @@ body.vn-resizing { cursor: col-resize; user-select: none; }
   .vn-lesson { padding: 0 .9rem 0 1.2rem; }
 }
 @media (max-width: 960px) {
-  html { scroll-padding-top: calc(56px + 50svh); }
+  html { scroll-padding-top: calc(56px + 58vh); scroll-padding-top: calc(56px + 50svh); }
   html.scene-folded { scroll-padding-top: calc(56px + 3.4rem); }
   .vn-crumb { display: none; }
   .vn-lesson { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0; gap: 0; }
